@@ -1,174 +1,156 @@
 import { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ArrowUpRight } from "lucide-react";
 import { Navbar } from "@/app/components/Navbar";
 import { Footer } from "@/app/components/Footer";
 import { StatsStrip } from "@/app/components/StatsStrip";
-import { TechStackSection } from "@/app/components/TechStackSection";
-import { ServiceTechMarquee } from "@/app/components/ServiceTechMarquee";
 import { ContactSection } from "@/app/components/ContactSection";
-import { SectionWrapper, SectionHeader } from "@/app/components/common";
-import {
-  Code2,
-  Smartphone,
-  Sparkles,
-  Layers,
-  Cloud,
-  Palette,
-  Terminal,
-  ShieldCheck,
-  ArrowRight,
-  type LucideIcon,
-} from "lucide-react";
+import { PageHero, SectionHeader } from "@/app/components/common";
+import { HomeProcess, HomeCTA, ProjectTile } from "@/app/components/home";
+import { getProjectsServer } from "@/lib/server/api";
+import { projectsForService } from "@/lib/projects";
+import { pageMetadata } from "@/lib/seo";
+import { FAQ } from "@/app/components/sections";
+import { getServiceFaqs } from "@/app/data/faqs";
+
+export const revalidate = 300;
+
+interface Deliverable {
+  title: string;
+  body: string;
+}
 
 interface ServiceConfig {
   slug: string;
   title: string;
-  subtitle: string;
   badge: string;
   description: string;
-  icon: LucideIcon;
-  deliverables: string[];
+  goodFor: string;
+  deliverables: Deliverable[];
   technologies: string[];
-  categoryFilter: string;
 }
 
 const serviceConfigs: Record<string, ServiceConfig> = {
   "web-development": {
     slug: "web-development",
-    title: "Custom Web & Cloud Engineering",
-    subtitle: "High-Scale Modern Web Applications",
-    badge: "Web & Cloud",
+    title: "Web applications",
+    badge: "Web development",
     description:
-      "We design and build bespoke web platforms, full-stack enterprise applications, and distributed cloud microservices engineered for velocity, sub-100ms response times, and extreme scalability.",
-    icon: Code2,
+      "Customer portals, SaaS products, dashboards and marketing sites that load fast, work on every device and are easy for your team to update.",
+    goodFor: "Startups launching a first product, and businesses replacing spreadsheets or outdated internal tools.",
     deliverables: [
-      "Server-Side Rendered (SSR) Next.js 15 & React 19 Architectures",
-      "High-Throughput Node.js & Express REST/GraphQL APIs",
-      "Enterprise Database Schema Design & SQL Query Optimization",
-      "Automated Zero-Downtime CI/CD Cloud Deployments on AWS & Vercel",
+      { title: "Product & database planning", body: "We map out pages, users and data before writing code, so the build stays on budget." },
+      { title: "Front end", body: "Fast, accessible interfaces built with Next.js and React that look right on phones, tablets and desktops." },
+      { title: "Back end & APIs", body: "Secure Node.js APIs, logins, payments and admin panels — the parts your users never see but rely on." },
+      { title: "Launch & hosting", body: "Automated testing and deployment on AWS or Vercel, with monitoring set up before go-live." },
     ],
     technologies: ["Next.js", "React", "TypeScript", "Node.js", "Express", "PostgreSQL", "MongoDB", "Tailwind CSS"],
-    categoryFilter: "Web",
   },
   "mobile-app-development": {
     slug: "mobile-app-development",
-    title: "Cross-Platform Mobile App Engineering",
-    subtitle: "Fluid 120 FPS iOS & Android Solutions",
-    badge: "Mobile Engineering",
+    title: "iOS & Android apps",
+    badge: "Mobile apps",
     description:
-      "Engineering robust cross-platform mobile experiences using Flutter and React Native, tailored for seamless performance, native platform bridge integrations, offline persistence, and synchronized cloud backends.",
-    icon: Smartphone,
+      "One codebase for both app stores with Flutter or React Native — with offline support, push notifications and payments built in.",
+    goodFor: "Businesses that need to reach both iPhone and Android users without paying for two separate apps.",
     deliverables: [
-      "Cross-Platform Flutter & React Native Production Apps",
-      "Unidirectional Reactive State Management (Bloc / Redux)",
-      "Offline-First SQLite / Hive Local Storage & Background Sync",
-      "Automated App Store & Google Play Fastlane Deployments",
+      { title: "App design", body: "Screens designed for real thumbs and real phones, following Apple and Google guidelines." },
+      { title: "Cross-platform build", body: "A single Flutter or React Native codebase that feels native on both platforms." },
+      { title: "Works offline", body: "Data saved on the device and synced when the connection comes back." },
+      { title: "Store submission", body: "We prepare listings, screenshots and builds, and handle App Store and Google Play review." },
     ],
     technologies: ["Flutter", "Dart", "React Native", "TypeScript", "Firebase", "SQLite", "Fastlane"],
-    categoryFilter: "Mobile",
   },
   "android-development": {
     slug: "android-development",
-    title: "Native Android App Engineering",
-    subtitle: "Modern Kotlin & Jetpack Compose Architectures",
-    badge: "Native Android",
+    title: "Native Android apps",
+    badge: "Android",
     description:
-      "Crafting high-performance native Android applications with Kotlin, declarative Jetpack Compose UI, unidirectional MVI architecture, and background task scheduling optimized for hardware efficiency.",
-    icon: Smartphone,
+      "Android apps built natively in Kotlin and Jetpack Compose, for when you need the best performance or deep access to device hardware.",
+    goodFor: "Products that rely on sensors, Bluetooth, background tasks or very large Android audiences.",
     deliverables: [
-      "Native Android Apps with Declarative Jetpack Compose UI",
-      "Robust Kotlin Coroutines & Asynchronous Flow Concurrency",
-      "Enterprise MVI / MVVM Architecture with Hilt Dependency Injection",
-      "Encrypted Local Room DB Persistence & Hardware Sensor Integrations",
+      { title: "Modern Android UI", body: "Interfaces built with Jetpack Compose and Material 3 that adapt to every screen size." },
+      { title: "Solid architecture", body: "Clean, testable structure (MVVM/MVI with Hilt) that stays maintainable as features grow." },
+      { title: "Device features", body: "Camera, location, sensors, Bluetooth and secure on-device storage." },
+      { title: "Play Store release", body: "Signed builds, staged rollouts and crash reporting from day one." },
     ],
     technologies: ["Kotlin", "Jetpack Compose", "Coroutines", "Room DB", "Hilt", "Retrofit", "Material 3"],
-    categoryFilter: "Mobile",
   },
   "api-cloud": {
     slug: "api-cloud",
-    title: "API Microservices & Cloud Infrastructure",
-    subtitle: "Distributed Systems & Resilient Backend Engineering",
+    title: "Cloud, APIs & DevOps",
     badge: "Cloud & APIs",
     description:
-      "Architecting distributed microservice ecosystems, resilient REST/GraphQL APIs, Kubernetes container orchestration, and automated infrastructure as code built to process millions of concurrent requests.",
-    icon: Cloud,
+      "Reliable back ends, APIs and cloud setups that keep your product running as it grows — and make releasing updates a non-event.",
+    goodFor: "Teams whose app is slowing down, going offline, or whose releases are risky and manual.",
     deliverables: [
-      "High-Throughput Node.js, Express & FastAPI Microservices",
-      "Docker Containerization & Kubernetes Multi-Region Orchestration",
-      "Redis Caching, Message Queues (RabbitMQ/Kafka) & Rate Limiting",
-      "Terraform Infrastructure as Code with Zero-Trust Security",
+      { title: "APIs & integrations", body: "Well-documented REST or GraphQL APIs, and connections to the third-party tools you already use." },
+      { title: "Cloud setup", body: "AWS infrastructure set up with Docker and Terraform, so it can be rebuilt or scaled on demand." },
+      { title: "Automated releases", body: "CI/CD pipelines that test and deploy every change automatically." },
+      { title: "Monitoring & security", body: "Alerts, backups, logging and access controls so problems are caught early." },
     ],
     technologies: ["AWS", "Docker", "Kubernetes", "Node.js", "FastAPI", "PostgreSQL", "Redis", "Terraform"],
-    categoryFilter: "Cloud",
   },
   "wordpress-cms": {
     slug: "wordpress-cms",
-    title: "Headless & Enterprise WordPress Architecture",
-    subtitle: "Decoupled CMS & High-Speed E-Commerce",
-    badge: "CMS & E-Commerce",
+    title: "WordPress & e-commerce",
+    badge: "WordPress & CMS",
     description:
-      "Next-generation headless WordPress systems with Next.js frontends, bespoke plugin development, high-volume WooCommerce scaling, and sub-second Core Web Vitals optimization.",
-    icon: Layers,
+      "WordPress and WooCommerce sites that are fast, secure and simple for your team to edit — including headless setups with a Next.js front end.",
+    goodFor: "Content-heavy sites and online stores that need to be easy to manage without a developer.",
     deliverables: [
-      "Decoupled Headless WordPress with Next.js 15 Frontend",
-      "Bespoke Custom Plugin & WPGraphQL Custom Schema Extensions",
-      "High-Volume WooCommerce Performance Tuning & Checkout Optimization",
-      "Sub-Second Page Load Optimization & 95+ Google Lighthouse Scores",
+      { title: "Custom themes", body: "Designed for your brand, not a recycled template, and easy to edit in the dashboard." },
+      { title: "Custom plugins", body: "Features built specifically for your business when off-the-shelf plugins fall short." },
+      { title: "Online stores", body: "WooCommerce set up with payments, shipping and a fast, simple checkout." },
+      { title: "Speed & security", body: "Caching, image optimisation, updates and backups to keep the site quick and safe." },
     ],
     technologies: ["WordPress", "PHP", "MySQL", "Next.js", "GraphQL", "WooCommerce", "Tailwind CSS"],
-    categoryFilter: "Web",
   },
   "ai-automation": {
     slug: "ai-automation",
-    title: "AI, LLM Workflows & Machine Learning",
-    subtitle: "Intelligent Autonomous Systems & Analytics",
-    badge: "AI & Automation",
+    title: "AI & automation",
+    badge: "AI & automation",
     description:
-      "Integrating cutting-edge foundation models, Retrieval-Augmented Generation (RAG) pipelines, vector database search, and autonomous multi-agent systems directly into production business workflows.",
-    icon: Sparkles,
+      "Practical AI that saves your team time: assistants that answer from your own documents, smarter search, and automations for repetitive work.",
+    goodFor: "Businesses with lots of documents, support tickets or manual data entry.",
     deliverables: [
-      "Custom Enterprise Retrieval-Augmented Generation (RAG) Pipelines",
-      "Frontier LLM Integration (OpenAI GPT-4, Claude 3.5, Hugging Face)",
-      "High-Performance Python FastAPI Inference Microservices",
-      "Vector Search (Qdrant/Pinecone) & Predictive ML Pipelines",
+      { title: "Document assistants", body: "Chat assistants that answer questions using your own files and knowledge base, with sources." },
+      { title: "AI in your product", body: "Features like summaries, smart search and recommendations added to your existing app." },
+      { title: "Workflow automation", body: "Automating repetitive tasks such as data entry, report generation and email triage." },
+      { title: "Data & predictions", body: "Dashboards and machine learning models that help you spot trends and plan ahead." },
     ],
-    technologies: ["Python", "PyTorch", "OpenAI", "FastAPI", "Qdrant", "LangChain", "Docker", "Hugging Face"],
-    categoryFilter: "AI",
+    technologies: ["Python", "OpenAI", "Claude", "FastAPI", "LangChain", "PyTorch", "Qdrant", "Docker"],
   },
   "ui-ux-design": {
     slug: "ui-ux-design",
-    title: "Product Strategy & UI/UX Design Systems",
-    subtitle: "Conversion-Focused Interfaces & Design Systems",
-    badge: "Product & UI/UX",
+    title: "Product & UI design",
+    badge: "Design",
     description:
-      "Designing accessible, conversion-driven product experiences and comprehensive multi-platform design systems in Figma, ensuring seamless design-to-code parity for engineering teams.",
-    icon: Palette,
+      "Research, wireframes and polished interfaces in Figma — handed over as a design system your developers can build from directly.",
+    goodFor: "New products that need a clear direction, and existing products that users find confusing.",
     deliverables: [
-      "End-to-End User Research, Wireframing & Interactive Prototypes",
-      "Scalable Multi-Brand Design Systems with Tokenized Components",
-      "WCAG 2.1 AA Accessibility Audits & Usability Testing",
-      "Production Design Specs & Pixel-Perfect Developer Handoff",
+      { title: "Research & wireframes", body: "We talk to your users and sketch the key flows before anything is polished." },
+      { title: "Interface design", body: "Clean, on-brand screens for web and mobile, with clickable prototypes to test early." },
+      { title: "Design system", body: "Reusable components, colours and type styles so every new screen stays consistent." },
+      { title: "Developer handoff", body: "Specs and assets organised so developers build exactly what was designed." },
     ],
-    technologies: ["Figma", "Design Systems", "Prototyping", "Design Tokens", "Tailwind CSS", "Storybook"],
-    categoryFilter: "Design",
+    technologies: ["Figma", "Design systems", "Prototyping", "Design tokens", "Tailwind CSS", "Storybook"],
   },
   "custom-software": {
     slug: "custom-software",
-    title: "Custom Enterprise Software Engineering",
-    subtitle: "Tailored Architecture for Complex Domain Workflows",
-    badge: "Enterprise Software",
+    title: "Custom software",
+    badge: "Custom software",
     description:
-      "End-to-end custom software architecture engineered to streamline complex operational workflows, integrate legacy infrastructure, and scale enterprise operational velocity.",
-    icon: Terminal,
+      "Software built around the way your business actually works — replacing manual processes, connecting systems, or modernising an old application.",
+    goodFor: "Operations that have outgrown off-the-shelf tools, or legacy systems that are hard to change.",
     deliverables: [
-      "Domain-Driven Architecture (DDD) & Modular System Design",
-      "Legacy System Modernization & Microservice Decomposition",
-      "Comprehensive Automated Unit, Integration & E2E Test Suites",
-      "Full Intellectual Property Ownership & Technical Documentation",
+      { title: "Process mapping", body: "We learn how your team works today and design software that fits it." },
+      { title: "Modernising old systems", body: "Moving legacy applications to a modern, maintainable stack, step by step and without downtime." },
+      { title: "Tested & documented", body: "Automated tests and clear documentation so the system can be maintained for years." },
+      { title: "Full handover", body: "Source code, documentation and accounts are yours, with training for your team." },
     ],
     technologies: ["TypeScript", "Python", "Go", "Next.js", "Node.js", "PostgreSQL", "Docker", "Kubernetes"],
-    categoryFilter: "All",
   },
 };
 
@@ -215,10 +197,8 @@ function getServiceConfig(rawSlug: string): ServiceConfig | null {
 }
 
 export async function generateStaticParams() {
-  const canonicalSlugs = Object.keys(serviceConfigs);
-  const aliasSlugs = Object.keys(serviceAliases);
-  const allSlugs = Array.from(new Set([...canonicalSlugs, ...aliasSlugs]));
-  return allSlugs.map((slug) => ({ slug }));
+  // Alias slugs are not pre-rendered: next.config.ts 308-redirects them to the canonical slug.
+  return Object.keys(serviceConfigs).map((slug) => ({ slug }));
 }
 
 export async function generateMetadata({
@@ -231,15 +211,12 @@ export async function generateMetadata({
 
   if (!config) {
     return {
-      title: "Service Not Found | Programming Bridge",
-      description: "The requested engineering service capability could not be found.",
+      title: "Service not found",
+      description: "The requested service could not be found.",
     };
   }
 
-  return {
-    title: `${config.title} | Programming Bridge`,
-    description: config.description,
-  };
+  return pageMetadata({ title: config.title, description: config.description, path: `/services/${config.slug}` });
 }
 
 export default async function ServiceDetailPage({
@@ -255,43 +232,33 @@ export default async function ServiceDetailPage({
     notFound();
   }
 
-  const Icon = config.icon;
+  const relatedWork = projectsForService(await getProjectsServer(), config.slug, 4);
 
   const serviceJsonLd = {
     "@context": "https://schema.org",
     "@graph": [
       {
         "@type": "Service",
-        "name": config.title,
-        "serviceType": config.badge,
-        "description": config.description,
-        "provider": {
+        name: config.title,
+        serviceType: config.badge,
+        description: config.description,
+        provider: {
           "@type": "Organization",
-          "name": "Programming Bridge",
-          "url": "https://www.programmingbridge.org",
+          name: "Programming Bridge",
+          url: "https://www.programmingbridge.org",
         },
-        "areaServed": "Global",
+        areaServed: "Global",
       },
       {
         "@type": "BreadcrumbList",
-        "itemListElement": [
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: "https://www.programmingbridge.org" },
+          { "@type": "ListItem", position: 2, name: "Services", item: "https://www.programmingbridge.org/services" },
           {
             "@type": "ListItem",
-            "position": 1,
-            "name": "Home",
-            "item": "https://www.programmingbridge.org",
-          },
-          {
-            "@type": "ListItem",
-            "position": 2,
-            "name": "Services",
-            "item": "https://www.programmingbridge.org/services",
-          },
-          {
-            "@type": "ListItem",
-            "position": 3,
-            "name": config.title,
-            "item": `https://www.programmingbridge.org/services/${config.slug}`,
+            position: 3,
+            name: config.title,
+            item: `https://www.programmingbridge.org/services/${config.slug}`,
           },
         ],
       },
@@ -299,107 +266,90 @@ export default async function ServiceDetailPage({
   };
 
   return (
-    <main id="main-content" className="min-h-screen bg-background text-foreground transition-colors duration-200">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify(serviceJsonLd),
-        }}
-      />
+    <div className="min-h-screen bg-background text-foreground transition-colors duration-200">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(serviceJsonLd) }} />
       <Navbar />
+      <main id="main-content" tabIndex={-1} className="outline-none">
+      <PageHero
+        eyebrow={config.badge}
+        title={config.title}
+        description={config.description}
+        aside={
+          <div className="border-t border-border pt-5">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-foreground-subtle">A good fit for</p>
+            <p className="mt-3 text-base leading-relaxed text-foreground">{config.goodFor}</p>
+          </div>
+        }
+      >
+        <div className="mt-9 flex flex-col gap-3 sm:flex-row">
+          <Link
+            href="#contact"
+            className="group inline-flex items-center justify-center gap-2 rounded-full bg-foreground px-7 py-4 text-sm font-semibold text-background transition-colors hover:bg-brand"
+          >
+            Get an estimate
+            <ArrowUpRight className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+          </Link>
+          <Link
+            href="/services"
+            className="inline-flex items-center justify-center rounded-full border border-border-hover px-7 py-4 text-sm font-semibold text-foreground transition-colors hover:border-foreground"
+          >
+            All services
+          </Link>
+        </div>
+      </PageHero>
 
-      {/* Service Hero Header */}
-      <section className="relative w-full pt-16 pb-20 md:pt-24 md:pb-28 bg-surface border-b border-border overflow-hidden">
-        <div className="pointer-events-none absolute -top-24 left-1/2 -z-10 h-96 w-[600px] -translate-x-1/2 rounded-full bg-brand/10 blur-3xl" />
-
+      <section aria-label="What you get" className="w-full border-b border-border py-20 sm:py-28">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-3xl text-center">
-            <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3.5 py-1.5 text-xs font-semibold text-foreground shadow-xs">
-              <Icon className="h-3.5 w-3.5 text-brand" />
-              <span>{config.badge}</span>
-              <span className="text-border">|</span>
-              <span className="font-mono text-xs text-brand">Specialized Service</span>
-            </div>
+          <SectionHeader
+            align="left"
+            badge="What you get"
+            title="What's included."
+            description="Every project is scoped to what you actually need — these are the pieces we most often deliver."
+          />
+          <div className="reveal-stagger mt-14 grid gap-x-12 sm:grid-cols-2">
+            {config.deliverables.map((d, i) => (
+              <div key={d.title} className="border-t border-border py-8">
+                <span className="font-display text-sm font-semibold text-foreground-subtle">
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+                <h3 className="mt-3 text-2xl font-semibold text-foreground">{d.title}</h3>
+                <p className="mt-3 max-w-md text-base leading-relaxed text-foreground-muted">{d.body}</p>
+              </div>
+            ))}
+          </div>
 
-            <h1 className="mt-5 text-3xl font-extrabold tracking-tight text-foreground sm:text-5xl md:text-6xl leading-[1.15]">
-              {config.title}
-            </h1>
-
-            <p className="mt-3 text-base sm:text-lg font-semibold text-brand">
-              {config.subtitle}
-            </p>
-
-            <p className="mt-4 text-base sm:text-lg text-foreground-muted leading-relaxed max-w-2xl mx-auto">
-              {config.description}
-            </p>
-
-            <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3 w-full max-w-md mx-auto sm:max-w-none">
-              <Link
-                href="/contact"
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-brand px-6 py-3.5 text-sm font-semibold text-white shadow-md shadow-brand/20 transition-all hover:bg-brand-hover hover:shadow-brand/35 active:scale-95 cursor-pointer text-center"
-              >
-                <span>Request Scope Estimation</span>
-                <ArrowRight className="h-4 w-4 shrink-0" />
-              </Link>
-
-              <Link
-                href="/services"
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl border border-border bg-surface px-6 py-3.5 text-sm font-semibold text-foreground transition-all hover:bg-surface-hover active:scale-95 cursor-pointer text-center"
-              >
-                <span>All Capabilities</span>
-              </Link>
-            </div>
+          <div className="mt-12 flex flex-col gap-4 border-t border-border pt-8 sm:flex-row sm:items-baseline sm:gap-10">
+            <p className="shrink-0 text-xs font-semibold uppercase tracking-[0.18em] text-foreground-subtle">Tools we use</p>
+            <p className="text-base leading-relaxed text-foreground-muted">{config.technologies.join("  ·  ")}</p>
           </div>
         </div>
       </section>
 
-      {/* Deliverables & Technology Matrix */}
-      <SectionWrapper variant="background" border="bottom" ariaLabel="Deliverables">
-        <SectionHeader
-          icon={ShieldCheck}
-          badge="Scope & Standards"
-          subBadge="Production Ready"
-          title={
-            <>
-              What We Deliver for <span className="text-brand">{config.title}</span>
-            </>
-          }
-          description="Every sprint includes senior architect oversight, strict type safety, zero technical debt, and continuous automated testing."
-        />
-
-        <div className="mt-14 grid grid-cols-1 md:grid-cols-2 gap-6 max-w-5xl mx-auto">
-          {config.deliverables.map((item, idx) => (
-            <div
-              key={idx}
-              className="flex items-start gap-4 rounded-2xl border border-card-border border-l-[4px] border-l-brand bg-card p-6 shadow-xs transition-all hover:border-brand/40"
-            >
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand font-bold text-xs">
-                {idx + 1}
-              </div>
-              <div>
-                <h3 className="text-base font-bold text-foreground">{item}</h3>
-                <p className="mt-1 text-xs text-foreground-muted">
-                  Fully documented, tested, and handed over with 100% intellectual property ownership.
-                </p>
-              </div>
+      {relatedWork.length > 0 && (
+        <section aria-label="Related work" className="w-full border-b border-border py-20 sm:py-28">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <SectionHeader
+              align="left"
+              badge="Related work"
+              title="Projects like this."
+              description="A few projects from our portfolio that used this kind of work."
+            />
+            <div className="mt-14 grid gap-x-8 gap-y-14 md:grid-cols-2">
+              {relatedWork.map((p) => (
+                <ProjectTile key={p.slug} project={p} />
+              ))}
             </div>
-          ))}
-        </div>
+          </div>
+        </section>
+      )}
 
-        {/* Animated Moving Technology Marquee */}
-        <ServiceTechMarquee technologies={config.technologies} />
-      </SectionWrapper>
-
-      {/* Technology Stack Animation */}
-      <TechStackSection />
-
-      {/* Stats Strip */}
       <StatsStrip />
-
-      {/* Contact Section */}
+      <HomeProcess />
+      <FAQ id="service-faq" items={getServiceFaqs(config.slug)} title="Questions about this service." withJsonLd />
+      <HomeCTA href="#contact" />
       <ContactSection />
-
+      </main>
       <Footer />
-    </main>
+    </div>
   );
 }

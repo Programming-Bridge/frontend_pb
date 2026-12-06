@@ -4,53 +4,66 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  /* Light Mode Palette */
-  --background: #FFFFFF;
-  --surface: #F8FAFC;
-  --surface-hover: #F1F5F9;
+  /* Light Mode — warm paper + deep ink, logo green used as a precise accent */
+  --background: #FAF8F4;
+  --surface: #F3F0E9;
+  --surface-hover: #ECE8DE;
   --card: #FFFFFF;
-  --card-hover: #F8FAFC;
-  --card-border: #E2E8F0;
-  
-  --foreground: #0F172A;
-  --foreground-muted: #64748B;
-  --foreground-subtle: #94A3B8;
+  --card-hover: #FBFAF7;
+  --card-border: #E6E1D6;
 
-  --border: #E2E8F0;
-  --border-subtle: #F1F5F9;
-  --border-hover: #CBD5E1;
+  --foreground: #14211B;
+  --foreground-muted: #56615B;
+  --foreground-subtle: #646B66;
 
-  /* Brand Colors & Accents - WCAG AA compliant in light mode (>= 4.5:1 against white) */
-  --brand: #008A4B;
-  --brand-hover: #00733E;
-  --brand-tint: #ECFDF5;
-  --brand-glow: rgba(0, 138, 75, 0.2);
-  --brand-cyan: #0284C7;
+  --border: #E3DED2;
+  --border-subtle: #EEEAE1;
+  --border-hover: #CFC8B8;
+
+  /* Brand: logo green, darkened for AA contrast on paper */
+  --brand: #0B7A47;
+  --brand-hover: #08643A;
+  --brand-tint: #E4F1E9;
+  --brand-glow: rgba(11, 122, 71, 0.18);
+  /* Secondary accent: warm amber (replaces the old neon cyan) */
+  --brand-cyan: #A85F0A;
+
+  /* Ink band (dark feature blocks in both themes) */
+  --ink: #10201A;
+  --ink-foreground: #F3F1EA;
+  --ink-accent: #7FD9A8;
+  --ink-accent-2: #E9B04F;
+  --brand-foreground: #FFFFFF;
 }
 
 .dark {
-  /* Dark Mode Palette */
-  --background: #0B0F12;
-  --surface: #11171A;
-  --surface-hover: #182226;
-  --card: #182226;
-  --card-hover: #1E2B30;
-  --card-border: #223036;
+  /* Dark Mode — green-tinted charcoal instead of blue-black */
+  --background: #0E1411;
+  --surface: #131B17;
+  --surface-hover: #1A241F;
+  --card: #17201C;
+  --card-hover: #1C2722;
+  --card-border: #26322C;
 
-  --foreground: #F8FAFC;
-  --foreground-muted: #94A3B8;
-  --foreground-subtle: #64748B;
+  --foreground: #EEF1EC;
+  --foreground-muted: #A3ADA6;
+  --foreground-subtle: #87928C;
 
-  --border: #1B262B;
-  --border-subtle: #141D21;
-  --border-hover: #2B3B42;
+  --border: #222D28;
+  --border-subtle: #18211D;
+  --border-hover: #33413A;
 
-  /* Brand Colors & Accents */
-  --brand: #00C466;
-  --brand-hover: #00E676;
-  --brand-tint: rgba(0, 196, 102, 0.12);
-  --brand-glow: rgba(0, 196, 102, 0.35);
-  --brand-cyan: #38BDF8;
+  --brand: #3DCB82;
+  --brand-hover: #5ADB97;
+  --brand-tint: rgba(61, 203, 130, 0.12);
+  --brand-glow: rgba(61, 203, 130, 0.25);
+  --brand-cyan: #E9B04F;
+
+  --ink: #1A2821;
+  --ink-foreground: #F3F1EA;
+  --ink-accent: #7FD9A8;
+  --ink-accent-2: #E9B04F;
+  --brand-foreground: #0E1411;
 }
 
 @theme inline {
@@ -74,22 +87,45 @@
   --color-brand-tint: var(--brand-tint);
   --color-brand-glow: var(--brand-glow);
   --color-brand-cyan: var(--brand-cyan);
+  --color-accent: var(--brand-cyan);
+  --color-ink: var(--ink);
+  --color-ink-foreground: var(--ink-foreground);
+  --color-ink-accent: var(--ink-accent);
+  --color-ink-accent-2: var(--ink-accent-2);
+  --color-brand-foreground: var(--brand-foreground);
+
+  --font-display: var(--font-display-face), ui-sans-serif, system-ui, sans-serif;
 }
 
 /* Base HTML & Body Styles */
 html {
   scroll-behavior: smooth;
   scroll-padding-top: 5rem;
-  overflow-x: hidden;
+  /* clip, not hidden: hidden makes a scroll container and stops the view() reveals below */
+  overflow-x: clip;
   max-width: 100vw;
 }
 
 body {
   background-color: var(--background);
   color: var(--foreground);
-  overflow-x: hidden;
+  overflow-x: clip;
   max-width: 100vw;
   width: 100%;
+}
+
+/* Display typography for headings */
+h1,
+h2,
+h3,
+.font-display {
+  font-family: var(--font-display-face), ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: -0.02em;
+}
+
+::selection {
+  background: var(--brand);
+  color: #fff;
 }
 
 /* Accessibility Focus Rings (WCAG 2.4.7) */
@@ -227,9 +263,9 @@ select:focus-visible,
 .dark .animate-shimmer {
   background: linear-gradient(
     90deg,
-    rgba(24, 34, 38, 0.7) 0%,
-    rgba(34, 48, 54, 0.95) 50%,
-    rgba(24, 34, 38, 0.7) 100%
+    rgba(23, 32, 28, 0.7) 0%,
+    rgba(33, 45, 39, 0.95) 50%,
+    rgba(23, 32, 28, 0.7) 100%
   );
   background-size: 200% 100%;
   animation: shimmer 1.8s ease-in-out infinite;
@@ -243,17 +279,17 @@ select:focus-visible,
 }
 
 .dark .skeleton-box {
-  background-color: #141c20;
+  background-color: #151d19;
 }
 
 /* Branded PB Loader Animations */
 @keyframes pbPulseGlow {
   0%, 100% {
-    box-shadow: 0 0 25px rgba(0, 196, 102, 0.2), 0 0 50px rgba(56, 189, 248, 0.15);
+    box-shadow: 0 0 25px rgba(61, 203, 130, 0.2), 0 0 50px rgba(233, 176, 79, 0.15);
     transform: scale(1);
   }
   50% {
-    box-shadow: 0 0 45px rgba(0, 196, 102, 0.45), 0 0 80px rgba(56, 189, 248, 0.3);
+    box-shadow: 0 0 45px rgba(61, 203, 130, 0.45), 0 0 80px rgba(233, 176, 79, 0.3);
     transform: scale(1.04);
   }
 }
@@ -302,4 +338,109 @@ select:focus-visible,
 .dark div[style*="2147483647"] iframe {
   filter: invert(0.92) hue-rotate(180deg) brightness(0.95) contrast(1.05) !important;
   transition: filter 0.25s ease;
+}
+/* Respect reduced-motion preferences site-wide (marquees, pulses, transitions) */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ==========================================================================
+   Motion system
+   - Hero entrance: plays once on load. Transform-led and never fully
+     transparent, so the LCP heading is painted immediately.
+   - Scroll reveals: CSS scroll-driven animations (animation-timeline: view()).
+     No JavaScript and nothing is hidden when unsupported (Firefox, older Safari).
+   - Everything is opt-in to motion via prefers-reduced-motion: no-preference.
+   ========================================================================== */
+@keyframes pb-rise {
+  from { opacity: 0.2; transform: translateY(28px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes pb-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes pb-draw {
+  from { stroke-dashoffset: 320; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes pb-reveal-up {
+  from { opacity: 0; transform: translateY(48px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes pb-reveal-img {
+  from { opacity: 0.4; transform: scale(0.94); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes pb-text-marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+@keyframes pb-grow-x {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Hero entrance, staggered with --d (delay) */
+  .motion-rise {
+    animation: pb-rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation-delay: var(--d, 0ms);
+  }
+  .motion-fade {
+    animation: pb-fade 1s ease-out both;
+    animation-delay: var(--d, 0ms);
+  }
+  .motion-draw path {
+    stroke-dasharray: 320;
+    animation: pb-draw 1.2s cubic-bezier(0.65, 0, 0.35, 1) both;
+    animation-delay: var(--d, 500ms);
+  }
+
+  /* Infinite big-text band */
+  .motion-text-marquee {
+    animation: pb-text-marquee 38s linear infinite;
+  }
+  .motion-text-marquee:hover {
+    animation-play-state: paused;
+  }
+
+  @supports (animation-timeline: view()) {
+    .reveal {
+      animation: pb-reveal-up linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+    .reveal-img {
+      animation: pb-reveal-img linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 85%;
+    }
+    .reveal-line {
+      transform-origin: left;
+      animation: pb-grow-x linear both;
+      animation-timeline: view();
+      animation-range: entry 10% cover 30%;
+    }
+    /* Children of a .reveal-stagger container rise one after another as the row enters */
+    .reveal-stagger > * {
+      animation: pb-reveal-up linear both;
+      animation-timeline: view();
+    }
+    .reveal-stagger > *:nth-child(1) { animation-range: entry 0% entry 60%; }
+    .reveal-stagger > *:nth-child(2) { animation-range: entry 10% entry 70%; }
+    .reveal-stagger > *:nth-child(3) { animation-range: entry 20% entry 80%; }
+    .reveal-stagger > *:nth-child(4) { animation-range: entry 30% entry 90%; }
+    .reveal-stagger > *:nth-child(n + 5) { animation-range: entry 35% entry 95%; }
+  }
 }

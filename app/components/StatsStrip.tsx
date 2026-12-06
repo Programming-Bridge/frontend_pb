@@ -1,51 +1,28 @@
-"use client";
+/**
+ * "How we work with you" strip — concrete commitments instead of unverifiable metrics.
+ * (Kept under the StatsStrip name so existing pages keep working.)
+ */
+const commitments = [
+  { title: "Fixed-price milestones", body: "Every stage is scoped and priced before work starts." },
+  { title: "You own everything", body: "Code, designs and accounts are yours from day one." },
+  { title: "Demo every two weeks", body: "Working software you can click through, not slide decks." },
+  { title: "Support after launch", body: "We stay on for fixes, updates and new features." },
+];
 
 export function StatsStrip() {
-  const stats = [
-    {
-      value: "5.0 / 5.0",
-      label: "Average Client Rating",
-      valueColor: "text-brand", // Green
-    },
-    {
-      value: "99.8%",
-      label: "Sprint On-Time Delivery",
-      valueColor: "text-foreground",
-    },
-    {
-      value: "100%",
-      label: "IP & Codebase Ownership",
-      valueColor: "text-brand-cyan", // Blue / Cyan
-    },
-    {
-      value: "40+",
-      label: "Enterprise Apps Shipped",
-      valueColor: "text-foreground",
-    },
-  ];
-
   return (
-    <section className="w-full py-10 sm:py-14 bg-background transition-colors duration-200">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="rounded-2xl sm:rounded-3xl border border-border border-l-[5px] border-l-brand bg-card p-4 sm:p-8 shadow-sm">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-6 text-center">
-            {stats.map((stat, idx) => (
-              <div
-                key={idx}
-                className="flex flex-col items-center justify-center p-3 sm:p-4 rounded-xl bg-surface/50 md:bg-transparent md:border-r md:last:border-r-0 border-border/60"
-              >
-                <span
-                  className={`text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight ${stat.valueColor}`}
-                >
-                  {stat.value}
-                </span>
-                <span className="mt-1.5 text-xs sm:text-sm font-medium text-foreground-muted leading-tight">
-                  {stat.label}
-                </span>
-              </div>
-            ))}
+    <section aria-labelledby="commitments-heading" className="w-full border-b border-border bg-surface">
+      {/* Visually hidden h2 so the h3s below follow a heading of their own. */}
+      <h2 id="commitments-heading" className="sr-only">
+        Our commitments
+      </h2>
+      <div className="reveal-stagger mx-auto grid max-w-7xl grid-cols-1 divide-y divide-border px-4 sm:grid-cols-2 sm:divide-y-0 sm:px-6 lg:grid-cols-4 lg:divide-x lg:px-8">
+        {commitments.map((c) => (
+          <div key={c.title} className="py-8 sm:px-6 sm:py-10 lg:first:pl-0">
+            <h3 className="text-lg font-semibold text-foreground">{c.title}</h3>
+            <p className="mt-2 text-sm leading-relaxed text-foreground-muted">{c.body}</p>
           </div>
-        </div>
+        ))}
       </div>
     </section>
   );

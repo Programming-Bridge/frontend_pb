@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { ArrowRight, LucideIcon, Code2 } from "lucide-react";
+import { ArrowUpRight, LucideIcon } from "lucide-react";
 
 interface CalloutBannerProps {
+  /** Kept for API compatibility; no longer rendered. */
   icon?: LucideIcon;
   tag?: string;
   title: string;
@@ -12,7 +13,6 @@ interface CalloutBannerProps {
 }
 
 export function CalloutBanner({
-  icon: Icon = Code2,
   tag = "Custom Engineering",
   title,
   description,
@@ -21,29 +21,20 @@ export function CalloutBanner({
   className = "",
 }: CalloutBannerProps) {
   return (
-    <div
-      className={`mt-12 sm:mt-16 rounded-2xl border border-card-border border-l-[5px] border-l-brand bg-card p-6 sm:p-10 shadow-xs ${className}`}
-    >
-      <div className="flex flex-col md:flex-row items-center justify-between gap-6">
-        <div className="space-y-1.5 text-center md:text-left">
-          <div className="flex items-center justify-center md:justify-start gap-2 text-brand font-semibold text-xs sm:text-sm">
-            <Icon className="h-4 w-4" />
-            <span>{tag}</span>
-          </div>
-          <h3 className="text-lg sm:text-xl font-bold text-foreground">
-            {title}
-          </h3>
-          <p className="text-xs sm:text-sm text-foreground-muted max-w-xl">
-            {description}
-          </p>
+    <div className={`mt-14 sm:mt-20 rounded-3xl bg-ink px-6 py-10 sm:px-12 sm:py-12 text-ink-foreground ${className}`}>
+      <div className="flex flex-col gap-8 md:flex-row md:items-end md:justify-between">
+        <div className="max-w-2xl">
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-accent">{tag}</p>
+          <h3 className="mt-3 text-2xl font-bold leading-tight sm:text-3xl">{title}</h3>
+          <p className="mt-3 text-sm leading-relaxed text-ink-foreground/70 sm:text-base">{description}</p>
         </div>
 
         <Link
           href={buttonHref}
-          className="w-full sm:w-auto inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-brand px-6 py-3.5 text-sm font-semibold text-white shadow-md shadow-brand/20 transition-all hover:bg-brand-hover hover:shadow-brand/35 active:scale-95 cursor-pointer text-center"
+          className="group inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-full bg-ink-foreground px-6 py-3.5 text-sm font-semibold text-ink transition-colors hover:bg-white sm:w-auto"
         >
           <span>{buttonText}</span>
-          <ArrowRight className="h-4 w-4 shrink-0" />
+          <ArrowUpRight className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
         </Link>
       </div>
     </div>

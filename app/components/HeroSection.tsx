@@ -171,7 +171,7 @@ export function HeroSection() {
                   {banner.primaryBtnText && (
                     <Link
                       href={banner.primaryBtnLink || "/contact"}
-                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-brand px-6 py-3.5 text-sm font-semibold text-white shadow-md shadow-brand/20 transition-all hover:bg-brand-hover hover:shadow-brand/35 active:scale-95 cursor-pointer text-center"
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-brand px-6 py-3.5 text-sm font-semibold text-brand-foreground shadow-md shadow-brand/20 transition-all hover:bg-brand-hover hover:shadow-brand/35 active:scale-95 cursor-pointer text-center"
                     >
                       <span>{banner.primaryBtnText}</span>
                       <ArrowRight className="h-4 w-4 shrink-0" />

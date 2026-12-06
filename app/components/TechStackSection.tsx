@@ -1,212 +1,185 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
-import { getTechnologies } from "@/app/services/techStackService";
-import {
-  techStackLogos,
-  aiMlDataStack,
-  mobileAndroidStack,
-  enrichedTechStack,
-  enrichedAiMlStack,
-  enrichedMobileStack,
-  type TechStackItem,
-} from "@/app/data/techStackData";
-import { TechStackSkeleton } from "./skeletons/TechStackSkeleton";
-import { SectionWrapper, SectionHeader } from "./common";
-import { Cpu, Smartphone, Brain, Code2, Layers } from "lucide-react";
-
-export { techStackLogos, aiMlDataStack, mobileAndroidStack };
+import { useState, useMemo } from "react";
+import { Pause, Play } from "lucide-react";
+import type { TechChipItem, TechStackByDomain } from "@/lib/server/api";
+import { SectionWrapper, SectionHeader, FilterTabs } from "./common";
 
 type StackDomain = "all" | "software" | "mobile" | "ai-ml";
 
-export function TechStackSection() {
+interface Track {
+  id: string;
+  /** Unique items; the component renders them twice for a seamless loop. */
+  items: TechChipItem[];
+  direction: "animate-marquee-left" | "animate-marquee-right";
+}
+
+const reversed = (list: TechChipItem[]) => list.slice().reverse();
+
+/**
+ * Track classes:
+ * - pause on hover / keyboard focus inside the marquee region (group = marquee wrapper);
+ * - with prefers-reduced-motion the track stops, wraps onto several lines and drops
+ *   the duplicate copy, so every technology is still visible and nothing looks cut off.
+ * `!` is needed because the marquee classes in globals.css are unlayered.
+ */
+const trackClass =
+  "gap-3 sm:gap-4 group-hover:[animation-play-state:paused]! group-focus-within:[animation-play-state:paused]! " +
+  "motion-reduce:animate-none! motion-reduce:w-auto! motion-reduce:flex-wrap";
+
+function TechChip({ item, duplicate }: { item: TechChipItem; duplicate: boolean }) {
+  return (
+    <li
+      aria-hidden={duplicate ? "true" : undefined}
+      className={`inline-flex min-w-[160px] shrink-0 items-center gap-3 rounded-full border border-border bg-card px-4 py-2 transition-colors duration-200 hover:border-border-hover sm:min-w-[180px] ${
+        duplicate ? "motion-reduce:hidden" : ""
+      }`}
+    >
+      {/* Small third-party SVG logos from a CDN; next/image adds nothing here. The name is shown as text, so the logo is decorative. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={item.svgUrl}
+        alt=""
+        width={20}
+        height={20}
+        loading="lazy"
+        decoding="async"
+        onError={(e) => {
+          // Fall back to a local icon if the CDN logo fails.
+          const target = e.currentTarget;
+          target.onerror = null;
+          target.src = "/icons/openai.svg";
+        }}
+        className={`mx-1 h-5 w-5 shrink-0 object-contain ${item.invertInDark ? "dark:invert" : ""}`}
+      />
+      <span className="flex min-w-0 flex-col text-left">
+        <span className="truncate text-sm font-semibold text-foreground">{item.name}</span>
+        <span className="truncate text-xs font-medium text-foreground-subtle">
+          {item.label}
+        </span>
+      </span>
+    </li>
+  );
+}
+
+/** `stack` comes from getTechStackServer(), which already applies the bundled fallbacks. */
+export function TechStackSection({ stack }: { stack: TechStackByDomain }) {
   const [activeDomain, setActiveDomain] = useState<StackDomain>("all");
-  const [techList, setTechList] = useState<TechStackItem[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
-
-  useEffect(() => {
-    let isMounted = true;
-    async function loadTechStack() {
-      setLoading(true);
-      try {
-        const data = await getTechnologies();
-        if (isMounted && data && data.length > 0) {
-          setTechList(data);
-        }
-      } catch (err) {
-        console.warn("Could not fetch technologies from API, using fallback:", err);
-      } finally {
-        if (isMounted) setLoading(false);
-      }
-    }
-    loadTechStack();
-    return () => {
-      isMounted = false;
-    };
-  }, []);
-
-  const softwareItems = useMemo(() => {
-    const list = techList.filter((item) => item.domain === "software");
-    return list.length > 0 ? list : enrichedTechStack;
-  }, [techList]);
-
-  const mobileItems = useMemo(() => {
-    const list = techList.filter((item) => item.domain === "mobile");
-    return list.length > 0 ? list : enrichedMobileStack;
-  }, [techList]);
-
-  const aiMlItems = useMemo(() => {
-    const list = techList.filter((item) => item.domain === "ai-ml");
-    return list.length > 0 ? list : enrichedAiMlStack;
-  }, [techList]);
+  const [paused, setPaused] = useState(false);
+  const { software: softwareItems, mobile: mobileItems, aiMl: aiMlItems } = stack;
 
   const totalAllCount = softwareItems.length + aiMlItems.length + mobileItems.length;
 
-  const { tracks, totalCount } = useMemo(() => {
+  const tracks = useMemo<Track[]>(() => {
     if (activeDomain === "software") {
-      return {
-        tracks: [
-          { id: "track-web-1", items: [...softwareItems, ...softwareItems], direction: "animate-marquee-left", glowHover: "hover:border-brand/40" },
-          { id: "track-web-2", items: [...softwareItems.slice().reverse(), ...softwareItems.slice().reverse()], direction: "animate-marquee-right", glowHover: "hover:border-brand-cyan/40" },
-        ],
-        totalCount: softwareItems.length,
-      };
+      return [
+        { id: "web-1", items: softwareItems, direction: "animate-marquee-left" },
+        { id: "web-2", items: reversed(softwareItems), direction: "animate-marquee-right" },
+      ];
     }
-
     if (activeDomain === "mobile") {
-      return {
-        tracks: [
-          { id: "track-mob-1", items: [...mobileItems, ...mobileItems], direction: "animate-marquee-left", glowHover: "hover:border-purple-500/40" },
-          { id: "track-mob-2", items: [...mobileItems.slice().reverse(), ...mobileItems.slice().reverse()], direction: "animate-marquee-right", glowHover: "hover:border-brand/40" },
-        ],
-        totalCount: mobileItems.length,
-      };
+      return [
+        { id: "mob-1", items: mobileItems, direction: "animate-marquee-left" },
+        { id: "mob-2", items: reversed(mobileItems), direction: "animate-marquee-right" },
+      ];
     }
-
     if (activeDomain === "ai-ml") {
-      return {
-        tracks: [
-          { id: "track-ai-1", items: [...aiMlItems, ...aiMlItems], direction: "animate-marquee-left", glowHover: "hover:border-brand-cyan/40" },
-          { id: "track-ai-2", items: [...aiMlItems.slice().reverse(), ...aiMlItems.slice().reverse()], direction: "animate-marquee-right", glowHover: "hover:border-emerald-400/40" },
-        ],
-        totalCount: aiMlItems.length,
-      };
+      return [
+        { id: "ai-1", items: aiMlItems, direction: "animate-marquee-left" },
+        { id: "ai-2", items: reversed(aiMlItems), direction: "animate-marquee-right" },
+      ];
     }
+    return [
+      { id: "all-web", items: softwareItems, direction: "animate-marquee-left" },
+      { id: "all-ai", items: aiMlItems, direction: "animate-marquee-right" },
+      { id: "all-mobile", items: mobileItems, direction: "animate-marquee-left" },
+    ];
+  }, [activeDomain, softwareItems, mobileItems, aiMlItems]);
 
-    return {
-      tracks: [
-        { id: "all-web", items: [...softwareItems, ...softwareItems], direction: "animate-marquee-left", glowHover: "hover:border-brand/40" },
-        { id: "all-ai", items: [...aiMlItems, ...aiMlItems], direction: "animate-marquee-right", glowHover: "hover:border-brand-cyan/40" },
-        { id: "all-mobile", items: [...mobileItems, ...mobileItems], direction: "animate-marquee-left", glowHover: "hover:border-purple-500/40" },
-      ],
-      totalCount: totalAllCount,
-    };
-  }, [activeDomain, softwareItems, mobileItems, aiMlItems, totalAllCount]);
+  // In a single-domain view the second row is the same list reversed. Hide it
+  // when motion is reduced, so the static view doesn't repeat every logo.
+  const isSingleDomain = activeDomain !== "all";
 
-  const domainTabs = [
-    { id: "all", label: "All Stack", icon: Layers, count: totalAllCount },
-    { id: "software", label: "Web & Cloud", icon: Code2, count: softwareItems.length },
-    { id: "mobile", label: "Mobile Engineering", icon: Smartphone, count: mobileItems.length },
-    { id: "ai-ml", label: "AI & Data", icon: Brain, count: aiMlItems.length },
+  const domainTabs: { id: StackDomain; label: string; count: number }[] = [
+    { id: "all", label: "All", count: totalAllCount },
+    { id: "software", label: "Web & cloud", count: softwareItems.length },
+    { id: "mobile", label: "Mobile", count: mobileItems.length },
+    { id: "ai-ml", label: "AI & data", count: aiMlItems.length },
   ];
 
-  // Fallback data is rich and immediate, preventing 6s cold load skeleton flash
   return (
-    <SectionWrapper id="tech-stack" variant="background" border="bottom" ariaLabel="Technology Stack">
-      {/* Header */}
+    <SectionWrapper id="tech-stack" variant="surface" border="bottom" py="py-20 sm:py-28" ariaLabel="Technology Stack">
       <SectionHeader
-        icon={Cpu}
-        badge="Tools & Frameworks"
-        subBadge={`${totalCount}+ Technologies`}
-        title={
-          <>
-            Our Core <span className="text-brand">Technology Stack</span>
-          </>
-        }
-        description="We choose proven languages, frameworks, and cloud infrastructure with strong community backing, active maintenance, and enterprise scalability."
+        align="left"
+        badge="Tools we use"
+        title="Proven, well-supported technology."
+        description="We pick tools with large communities and long track records, so your product is easy to hire for and maintain long after launch."
       >
-        {/* Domain Tabs */}
-        <div className="mt-8 flex flex-wrap items-center justify-center gap-2 p-1.5 rounded-2xl bg-surface border border-border shadow-xs">
-          {domainTabs.map((tab) => {
-            const Icon = tab.icon;
-            const isActive = activeDomain === tab.id;
-            return (
-              <button
-                key={tab.id}
-                onClick={() => setActiveDomain(tab.id as StackDomain)}
-                className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-semibold transition-all duration-200 cursor-pointer ${isActive
-                    ? "bg-brand text-white shadow-sm shadow-brand/20"
-                    : "text-foreground-muted hover:text-foreground hover:bg-surface-hover"
-                  }`}
-              >
-                <Icon className="h-4 w-4" />
-                <span>{tab.label}</span>
-                <span
-                  className={`rounded-full px-1.5 py-0.5 text-xs font-mono ${isActive ? "bg-white/20 text-white font-bold" : "bg-border text-foreground-subtle"
-                    }`}
-                >
-                  {tab.count}
-                </span>
-              </button>
-            );
-          })}
+        <div className="mt-10 flex items-end justify-between gap-4 border-b border-border">
+          <FilterTabs
+            className="min-w-0"
+            ariaLabel="Filter technologies"
+            items={domainTabs.map((t) => ({ label: t.label, count: t.count }))}
+            active={domainTabs.find((t) => t.id === activeDomain)?.label ?? "All"}
+            onChange={(label) => {
+              const tab = domainTabs.find((t) => t.label === label);
+              if (tab) setActiveDomain(tab.id);
+            }}
+          />
+          <button
+            type="button"
+            aria-pressed={paused}
+            aria-controls="tech-stack-marquee"
+            onClick={() => setPaused((p) => !p)}
+            className={`mb-2 inline-flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full border px-4 text-sm font-semibold transition-colors motion-reduce:hidden ${
+              paused
+                ? "border-foreground bg-foreground text-background"
+                : "border-border-hover text-foreground hover:border-foreground"
+            }`}
+          >
+            {paused ? <Play className="h-4 w-4" aria-hidden="true" /> : <Pause className="h-4 w-4" aria-hidden="true" />}
+            Pause
+          </button>
         </div>
       </SectionHeader>
 
-      {/* Marquee Tracks */}
-      <div className="relative mt-10 sm:mt-12 w-full overflow-hidden rounded-2xl border border-border/80 bg-surface/50 p-4 sm:p-6 backdrop-blur-xs">
-        <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-16 sm:w-28 bg-gradient-to-r from-background via-background/80 to-transparent" />
-        <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-16 sm:w-28 bg-gradient-to-l from-background via-background/80 to-transparent" />
+      {/* Marquee tracks */}
+      <div id="tech-stack-marquee" className="group relative mt-10 w-full overflow-hidden sm:mt-12">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 left-0 z-10 w-16 bg-gradient-to-r from-surface via-surface/80 to-transparent motion-reduce:hidden sm:w-28"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-0 z-10 w-16 bg-gradient-to-l from-surface via-surface/80 to-transparent motion-reduce:hidden sm:w-28"
+        />
 
         <div className="space-y-3">
           {tracks.map((track, trackIdx) => {
-            const uniqueCount = Math.max(1, track.items.length / 2);
-            const durationSeconds = uniqueCount * 2.0;
-
+            const unique = Math.max(1, track.items.length);
+            const hideWhenStatic = isSingleDomain && trackIdx > 0;
             return (
-              <div key={`${track.id}-${trackIdx}`} className="overflow-hidden py-1">
-                <div
-                  className={`${track.direction} gap-3 sm:gap-4`}
-                  style={{ animationDuration: `${durationSeconds}s` }}
+              <div
+                key={track.id}
+                aria-hidden={hideWhenStatic ? "true" : undefined}
+                className={`overflow-hidden py-1 ${hideWhenStatic ? "motion-reduce:hidden" : ""}`}
+              >
+                <ul
+                  aria-label={hideWhenStatic ? undefined : "Technologies"}
+                  className={`${track.direction} ${trackClass}`}
+                  style={{
+                    animationDuration: `${unique * 2}s`,
+                    animationPlayState: paused ? "paused" : undefined,
+                  }}
                 >
-                  {track.items.map((item: TechStackItem, idx: number) => {
-                    const isDuplicate = idx >= uniqueCount;
-                    return (
-                      <div
-                        key={`${track.id}-${item.id || item._id || idx}-${idx}`}
-                        aria-hidden={isDuplicate ? "true" : undefined}
-                        className={`group inline-flex shrink-0 min-w-[170px] sm:min-w-[195px] items-center gap-3 rounded-xl border border-card-border bg-card/90 px-4 py-2.5 shadow-xs transition-all duration-200 ${track.glowHover} hover:bg-surface hover:shadow-xs`}
-                      >
-                      <div className="flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-lg bg-surface p-1 border border-border/50">
-                        <img
-                          src={item.svgUrl}
-                          alt={item.name}
-                          width={20}
-                          height={20}
-                          loading="lazy"
-                          decoding="async"
-                          onError={(e) => {
-                            // Fallback to local default SVG / initial tile if CDN logo fails
-                            const target = e.currentTarget;
-                            target.onerror = null;
-                            target.src = "/icons/openai.svg";
-                          }}
-                          className={`h-5 w-5 object-contain transition-transform duration-200 group-hover:scale-105 ${item.invertInDark ? "dark:invert" : ""
-                            }`}
-                        />
-                      </div>
-                      <div className="flex flex-col text-left truncate">
-                        <span className="text-xs sm:text-sm font-bold text-foreground group-hover:text-brand transition-colors truncate">
-                          {item.name}
-                        </span>
-                        <span className="text-xs font-medium text-foreground-subtle truncate">
-                          {item.badge || item.categoryLabel || item.category}
-                        </span>
-                      </div>
-                    </div>
-                  );
-                })}
-                </div>
+                  {[...track.items, ...track.items].map((item, idx) => (
+                    <TechChip
+                      key={`${track.id}-${item.id}-${idx}`}
+                      item={item}
+                      duplicate={hideWhenStatic || idx >= unique}
+                    />
+                  ))}
+                </ul>
               </div>
             );
           })}

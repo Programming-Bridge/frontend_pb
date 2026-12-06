@@ -5,15 +5,8 @@ import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Navbar } from "@/app/components/Navbar";
 import { Footer } from "@/app/components/Footer";
-import { TechStackSection } from "@/app/components/TechStackSection";
-import { StatsStrip } from "@/app/components/StatsStrip";
-import { SectionWrapper } from "@/app/components/common";
-import {
-  submitJobApplication,
-  getCareers,
-  type Career,
-  type JobApplicationData,
-} from "@/app/services/careerService";
+import type { Career, JobApplicationData } from "@/app/services/careerService";
+import { fetchPublicList } from "@/lib/client/publicApi";
 import {
   Briefcase,
   User,
@@ -25,7 +18,6 @@ import {
   Send,
   CheckCircle2,
   AlertCircle,
-  Sparkles,
   ArrowLeft,
   Upload,
   FileCheck,
@@ -57,7 +49,7 @@ function ApplyFormContent() {
   useEffect(() => {
     async function loadRoles() {
       try {
-        const roles = await getCareers();
+        const roles = await fetchPublicList<Career>("/careers");
         if (roles?.length) {
           setAllRoles(roles);
           if (!roleApplied) {
@@ -124,6 +116,8 @@ function ApplyFormContent() {
         coverLetter: coverLetter.trim(),
       };
 
+      // Loaded on submit only, so the page doesn't ship axios up front.
+      const { submitJobApplication } = await import("@/app/services/careerService");
       await submitJobApplication(payload);
       setSuccess(true);
     } catch (err) {
@@ -137,46 +131,46 @@ function ApplyFormContent() {
   return (
     <div className="mx-auto max-w-2xl">
       {success ? (
-        <div className="rounded-3xl border border-card-border border-l-[5px] border-l-brand bg-card p-8 sm:p-12 text-center space-y-5 shadow-sm">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-brand/10 text-brand ring-8 ring-brand/5">
-            <CheckCircle2 className="h-9 w-9" />
+        <div role="status" className="rounded-2xl border border-border bg-card p-8 sm:p-12 text-center space-y-5">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-brand-tint text-brand">
+            <CheckCircle2 className="h-7 w-7" />
           </div>
 
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight">
-            Application Received!
+          <h2 className="text-3xl sm:text-4xl font-bold text-foreground">
+            Application received
           </h2>
 
           <p className="text-sm text-foreground-muted max-w-md mx-auto leading-relaxed">
-            Thank you for applying for the <span className="font-semibold text-brand">{roleApplied}</span> role. Your resume and application have been sent to our official recruitment team.
+            Thank you for applying for the <span className="font-semibold text-brand">{roleApplied}</span> role. A technical lead will read it and get back to you by email.
           </p>
 
           <div className="pt-4">
             <Link
               href="/about/careers"
-              className="inline-flex items-center gap-2 rounded-xl bg-brand px-6 py-3 text-sm font-semibold text-white shadow-md shadow-brand/20 hover:bg-brand-hover transition-all cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-full bg-foreground px-6 py-3 text-sm font-semibold text-background hover:bg-brand transition-colors cursor-pointer"
             >
               <ArrowLeft className="h-4 w-4" />
-              <span>Back to Careers Hub</span>
+              <span>Back to careers</span>
             </Link>
           </div>
         </div>
       ) : (
-        <div className="rounded-3xl border border-card-border border-l-[5px] border-l-brand bg-card p-6 sm:p-10 shadow-sm">
-          <div className="space-y-2 mb-6">
-            <div className="inline-flex items-center gap-2 rounded-full border border-brand/25 bg-brand-tint px-3 py-1 text-xs font-semibold text-brand">
-              <Sparkles className="h-3.5 w-3.5" />
-              <span>Career Application</span>
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight">
-              Submit Your Profile
+        <div className="rounded-2xl border border-border bg-card p-6 sm:p-10">
+          <div className="space-y-3 mb-8">
+            <p className="inline-flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.18em] text-brand">
+              <span className="h-px w-8 bg-brand" aria-hidden="true" />
+              Job application
+            </p>
+            <h1 className="text-3xl sm:text-4xl font-bold leading-tight text-foreground">
+              Apply to Programming Bridge
             </h1>
             <p className="text-xs sm:text-sm text-foreground-muted leading-relaxed">
-              We review every candidate carefully. Upload your resume and details below.
+              Tell us a little about yourself and attach your CV. Every application is read by a person.
             </p>
           </div>
 
           {error && (
-            <div className="mb-6 flex items-center gap-2.5 rounded-xl border border-red-500/20 bg-red-500/10 p-3 text-xs text-red-400">
+            <div role="alert" className="mb-6 flex items-center gap-2.5 rounded-xl border border-red-500/20 bg-red-500/10 p-3 text-xs text-red-600 dark:text-red-400">
               <AlertCircle className="h-4 w-4 shrink-0" />
               <span>{error}</span>
             </div>
@@ -185,15 +179,16 @@ function ApplyFormContent() {
           <form onSubmit={handleSubmit} className="space-y-4">
             {/* Position */}
             <div>
-              <label className="block text-xs font-bold text-foreground mb-1.5 flex items-center gap-1.5">
+              <label htmlFor="apply-position" className="block text-xs font-bold text-foreground mb-1.5 flex items-center gap-1.5">
                 <Briefcase className="h-3.5 w-3.5 text-brand" />
                 <span>Target Position *</span>
               </label>
               <select
+                id="apply-position"
                 value={roleApplied}
                 onChange={(e) => setRoleApplied(e.target.value)}
                 required
-                className="w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-xs sm:text-sm text-foreground focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand transition-colors"
+                className="w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-base sm:text-sm text-foreground focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand transition-colors"
               >
                 {allRoles.length > 0 ? (
                   allRoles.map((r, i) => (
@@ -212,32 +207,34 @@ function ApplyFormContent() {
             {/* Full Name & Email */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-bold text-foreground mb-1.5 flex items-center gap-1.5">
+                <label htmlFor="apply-full-name" className="block text-xs font-bold text-foreground mb-1.5 flex items-center gap-1.5">
                   <User className="h-3.5 w-3.5 text-brand" />
                   <span>Full Name *</span>
                 </label>
                 <input
+                  id="apply-full-name"
                   type="text"
                   required
                   placeholder="e.g. Sarah Jenkins"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  className="w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-xs sm:text-sm text-foreground placeholder:text-foreground-subtle focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand transition-colors"
+                  className="w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-base sm:text-sm text-foreground placeholder:text-foreground-subtle focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand transition-colors"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-foreground mb-1.5 flex items-center gap-1.5">
+                <label htmlFor="apply-email" className="block text-xs font-bold text-foreground mb-1.5 flex items-center gap-1.5">
                   <Mail className="h-3.5 w-3.5 text-brand" />
                   <span>Email Address *</span>
                 </label>
                 <input
+                  id="apply-email"
                   type="email"
                   required
                   placeholder="sarah@example.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-xs sm:text-sm text-foreground placeholder:text-foreground-subtle focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand transition-colors"
+                  className="w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-base sm:text-sm text-foreground placeholder:text-foreground-subtle focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand transition-colors"
                 />
               </div>
             </div>
@@ -245,28 +242,30 @@ function ApplyFormContent() {
             {/* Phone & Experience */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-bold text-foreground mb-1.5 flex items-center gap-1.5">
+                <label htmlFor="apply-phone" className="block text-xs font-bold text-foreground mb-1.5 flex items-center gap-1.5">
                   <Phone className="h-3.5 w-3.5 text-brand" />
                   <span>Phone / WhatsApp</span>
                 </label>
                 <input
+                  id="apply-phone"
                   type="tel"
                   placeholder="+1 (555) 019-2834"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  className="w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-xs sm:text-sm text-foreground placeholder:text-foreground-subtle focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand transition-colors"
+                  className="w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-base sm:text-sm text-foreground placeholder:text-foreground-subtle focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand transition-colors"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-foreground mb-1.5 flex items-center gap-1.5">
+                <label htmlFor="apply-experience" className="block text-xs font-bold text-foreground mb-1.5 flex items-center gap-1.5">
                   <Clock className="h-3.5 w-3.5 text-brand" />
                   <span>Experience Level</span>
                 </label>
                 <select
+                  id="apply-experience"
                   value={experienceYears}
                   onChange={(e) => setExperienceYears(e.target.value)}
-                  className="w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-xs sm:text-sm text-foreground focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand transition-colors"
+                  className="w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-base sm:text-sm text-foreground focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand transition-colors"
                 >
                   <option value="1-2 Years">1-2 Years</option>
                   <option value="3-5 Years">3-5 Years (Mid-Senior)</option>
@@ -278,7 +277,7 @@ function ApplyFormContent() {
 
             {/* RESUME / CV FILE UPLOAD SECTION */}
             <div>
-              <label className="block text-xs font-bold text-foreground mb-1.5 flex items-center justify-between">
+              <label htmlFor="page-resume-file-upload" className="block text-xs font-bold text-foreground mb-1.5 flex items-center justify-between">
                 <span className="flex items-center gap-1.5">
                   <FileText className="h-3.5 w-3.5 text-brand" />
                   <span>Upload Resume / CV (PDF, DOCX, DOC)</span>
@@ -299,7 +298,7 @@ function ApplyFormContent() {
                 /* Uploaded File Pill */
                 <div className="flex items-center justify-between rounded-xl border border-brand/40 bg-brand-tint/40 p-3">
                   <div className="flex items-center gap-2.5 overflow-hidden">
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand text-white shadow-xs">
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand text-brand-foreground shadow-xs">
                       <FileCheck className="h-4 w-4" />
                     </div>
                     <div className="truncate text-left">
@@ -317,6 +316,7 @@ function ApplyFormContent() {
                     onClick={handleRemoveFile}
                     className="rounded-lg p-1.5 text-foreground-muted hover:bg-surface hover:text-red-500 transition-colors cursor-pointer"
                     title="Remove file"
+                    aria-label="Remove attached file"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
@@ -341,45 +341,48 @@ function ApplyFormContent() {
             {/* GitHub & Resume Links */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-bold text-foreground mb-1.5 flex items-center gap-1.5">
+                <label htmlFor="apply-github" className="block text-xs font-bold text-foreground mb-1.5 flex items-center gap-1.5">
                   <Link2 className="h-3.5 w-3.5 text-brand" />
                   <span>GitHub or Portfolio URL</span>
                 </label>
                 <input
+                  id="apply-github"
                   type="url"
                   placeholder="https://github.com/username"
                   value={githubUrl}
                   onChange={(e) => setGithubUrl(e.target.value)}
-                  className="w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-xs sm:text-sm text-foreground placeholder:text-foreground-subtle focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand transition-colors"
+                  className="w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-base sm:text-sm text-foreground placeholder:text-foreground-subtle focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand transition-colors"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-foreground mb-1.5 flex items-center gap-1.5">
+                <label htmlFor="apply-resume-url" className="block text-xs font-bold text-foreground mb-1.5 flex items-center gap-1.5">
                   <FileText className="h-3.5 w-3.5 text-brand" />
                   <span>Or Online Resume / Drive Link</span>
                 </label>
                 <input
+                  id="apply-resume-url"
                   type="url"
                   placeholder="https://drive.google.com/... or LinkedIn"
                   value={resumeUrl}
                   onChange={(e) => setResumeUrl(e.target.value)}
-                  className="w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-xs sm:text-sm text-foreground placeholder:text-foreground-subtle focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand transition-colors"
+                  className="w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-base sm:text-sm text-foreground placeholder:text-foreground-subtle focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand transition-colors"
                 />
               </div>
             </div>
 
             {/* Cover Letter */}
             <div>
-              <label className="block text-xs font-bold text-foreground mb-1.5">
+              <label htmlFor="apply-cover-note" className="block text-xs font-bold text-foreground mb-1.5">
                 Cover Note / Technical Achievements (Optional)
               </label>
               <textarea
+                id="apply-cover-note"
                 rows={3}
                 placeholder="Tell us about the hardest engineering problem you've solved..."
                 value={coverLetter}
                 onChange={(e) => setCoverLetter(e.target.value)}
-                className="w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-xs sm:text-sm text-foreground placeholder:text-foreground-subtle focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand transition-colors resize-none"
+                className="w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-base sm:text-sm text-foreground placeholder:text-foreground-subtle focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand transition-colors resize-none"
               />
             </div>
 
@@ -390,19 +393,19 @@ function ApplyFormContent() {
                 className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground-muted hover:text-foreground transition-colors"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
-                <span>Back to Open Roles</span>
+                <span>Back to open roles</span>
               </Link>
 
               <button
                 type="submit"
                 disabled={loading}
-                className="inline-flex items-center gap-2 rounded-xl bg-brand px-6 py-3 text-xs sm:text-sm font-semibold text-white shadow-md shadow-brand/20 hover:bg-brand-hover transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
+                className="inline-flex items-center gap-2 rounded-full bg-foreground px-6 py-3 text-sm font-semibold text-background hover:bg-brand transition-colors disabled:opacity-50 cursor-pointer"
               >
                 {loading ? (
                   <span>Submitting...</span>
                 ) : (
                   <>
-                    <span>Submit Application</span>
+                    <span>Submit application</span>
                     <Send className="h-4 w-4" />
                   </>
                 )}
@@ -417,18 +420,20 @@ function ApplyFormContent() {
 
 export default function CareerApplyPage() {
   return (
-    <main id="main-content" className="min-h-screen bg-background text-foreground transition-colors duration-200">
+    <div className="min-h-screen bg-background text-foreground transition-colors duration-200">
       <Navbar />
+      <main id="main-content" tabIndex={-1} className="outline-none">
+      <section aria-label="Job application" className="w-full border-b border-border bg-surface pt-28 pb-20 sm:pt-36 sm:pb-28">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <Suspense fallback={<div className="text-center py-20 text-foreground-muted">Loading form...</div>}>
+            <ApplyFormContent />
+          </Suspense>
+        </div>
+      </section>
 
-      <SectionWrapper variant="background" border="bottom" ariaLabel="Job Application Screen">
-        <Suspense fallback={<div className="text-center py-20 text-foreground-muted">Loading form...</div>}>
-          <ApplyFormContent />
-        </Suspense>
-      </SectionWrapper>
+      </main>
 
-      <TechStackSection />
-      <StatsStrip />
       <Footer />
-    </main>
+    </div>
   );
 }

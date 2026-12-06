@@ -1,0 +1,9 @@
+export { HomeHero } from "./HomeHero";
+export { HomeWork } from "./HomeWork";
+export { HomeServices } from "./HomeServices";
+export { HomeProcess } from "./HomeProcess";
+export { HomeCTA } from "./HomeCTA";
+export { ProjectTile } from "./ProjectTile";
+export { ProjectImage } from "./ProjectImage";
+export { ProofStrip } from "./ProofStrip";
+export { MarqueeBand } from "./MarqueeBand";

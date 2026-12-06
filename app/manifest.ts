@@ -1,26 +1,21 @@
 import type { MetadataRoute } from "next";
 
+// The single web app manifest (served at /manifest.webmanifest and linked
+// automatically). public/manifest.json is a stale duplicate and is no longer linked.
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Programming Bridge | Full-Stack Digital Engineering Studio",
+    name: "Programming Bridge",
     short_name: "Programming Bridge",
     description:
-      "We design, build, and scale production-grade web applications, native mobile apps, and cloud infrastructures for startups and enterprise teams.",
+      "We design and build web apps, mobile apps and AI tools for startups and growing businesses — and stay on after launch.",
     start_url: "/",
     display: "standalone",
-    background_color: "#0B0F12",
-    theme_color: "#008A4B",
+    background_color: "#FAF8F4",
+    theme_color: "#0B7A47",
     icons: [
-      {
-        src: "/icon.png",
-        sizes: "192x192",
-        type: "image/png",
-      },
-      {
-        src: "/apple-icon.png",
-        sizes: "512x512",
-        type: "image/png",
-      },
+      // Both source files are 1024×1024 PNGs; declare their real size.
+      { src: "/icon.png", sizes: "512x512", type: "image/png", purpose: "any" },
+      { src: "/apple-icon.png", sizes: "180x180", type: "image/png", purpose: "any" },
     ],
   };
 }

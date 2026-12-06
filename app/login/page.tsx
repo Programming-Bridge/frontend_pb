@@ -23,7 +23,6 @@ import {
   EyeOff,
   ArrowRight,
   ShieldCheck,
-  Sparkles,
   AlertCircle,
   CheckCircle2,
   Home,
@@ -81,18 +80,10 @@ export default function LoginPage() {
     }
   };
 
-  // Quick autofill helper for default credentials
-  const fillDefaultAdmin = () => {
-    setEmail("admin@programmingbridge.org");
-    setPassword("admin123456");
-    setErrorMessage(null);
-  };
-
   return (
     <main className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-background px-4 py-12 sm:px-6 lg:px-8">
       {/* Dynamic Background Glows */}
       <div className="pointer-events-none absolute -top-40 left-1/2 -z-10 h-[500px] w-[600px] -translate-x-1/2 rounded-full bg-brand/15 blur-[120px] dark:bg-brand/20" />
-      <div className="pointer-events-none absolute -bottom-40 right-1/4 -z-10 h-[450px] w-[500px] rounded-full bg-cyan-500/10 blur-[130px] dark:bg-cyan-500/15" />
 
       {/* Top Header Bar */}
       <div className="absolute top-6 inset-x-6 flex items-center justify-between max-w-7xl mx-auto">
@@ -154,13 +145,15 @@ export default function LoginPage() {
           <form onSubmit={handleSubmit} className="mt-6 space-y-4">
             {/* Email Field */}
             <div className="space-y-1.5">
-              <label className="block text-xs font-bold text-foreground">
+              <label htmlFor="login-email" className="block text-xs font-bold text-foreground">
                 Email Address
               </label>
               <div className="relative flex items-center">
                 <Mail className="absolute left-3.5 h-4 w-4 text-foreground-muted" />
                 <input
+                  id="login-email"
                   type="email"
+                  autoComplete="username"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -172,13 +165,15 @@ export default function LoginPage() {
 
             {/* Password Field */}
             <div className="space-y-1.5">
-              <label className="block text-xs font-bold text-foreground">
+              <label htmlFor="login-password" className="block text-xs font-bold text-foreground">
                 Password
               </label>
               <div className="relative flex items-center">
                 <Lock className="absolute left-3.5 h-4 w-4 text-foreground-muted" />
                 <input
+                  id="login-password"
                   type={showPassword ? "text" : "password"}
+                  autoComplete="current-password"
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -217,7 +212,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={isLoading}
-              className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-brand py-3 text-sm font-bold text-white shadow-lg shadow-brand/25 hover:bg-brand-hover active:scale-[0.98] disabled:opacity-60 transition-all cursor-pointer"
+              className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-brand py-3 text-sm font-bold text-brand-foreground shadow-lg shadow-brand/25 hover:bg-brand-hover active:scale-[0.98] disabled:opacity-60 transition-all cursor-pointer"
             >
               {isLoading ? (
                 <>
@@ -233,17 +228,6 @@ export default function LoginPage() {
             </button>
           </form>
 
-          {/* Quick Default Credentials Autofill */}
-          <div className="mt-6 pt-5 border-t border-border/70 text-center">
-            <button
-              type="button"
-              onClick={fillDefaultAdmin}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-foreground-muted hover:bg-surface-hover hover:text-brand transition-colors cursor-pointer"
-            >
-              <Sparkles className="h-3.5 w-3.5 text-brand" />
-              <span>Autofill Default Admin Details</span>
-            </button>
-          </div>
         </div>
       </div>
     </main>
