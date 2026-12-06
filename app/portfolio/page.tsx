@@ -1,16 +1,16 @@
-import { Metadata } from "next";
+import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { Navbar } from "../components/Navbar";
-import { ProjectsSection } from "../components/ProjectsSection";
-import { TechStackSection } from "../components/TechStackSection";
-import { StatsStrip } from "../components/StatsStrip";
-import { ContactSection } from "../components/ContactSection";
+import { PageHero } from "../components/common";
+import { HomeWork, HomeCTA } from "../components/home";
 import { Footer } from "../components/Footer";
+import { getProjectsServer } from "@/lib/server/api";
 
-export const metadata: Metadata = {
-  title: "Portfolio & Case Studies | Programming Bridge",
-  description:
-    "Explore our featured client engagements, enterprise platforms, native mobile solutions, and intelligent cloud systems.",
-};
+export const revalidate = 300;
+
+const DESCRIPTION = "Web platforms, mobile apps and AI tools we have designed and built for clients.";
+
+export const metadata: Metadata = pageMetadata({ title: "Our work", description: DESCRIPTION, path: "/portfolio" });
 
 const portfolioJsonLd = {
   "@context": "https://schema.org",
@@ -19,9 +19,9 @@ const portfolioJsonLd = {
       "@type": "CollectionPage",
       "@id": "https://www.programmingbridge.org/portfolio#webpage",
       "url": "https://www.programmingbridge.org/portfolio",
-      "name": "Portfolio & Case Studies | Programming Bridge",
+      "name": "Our Work | Programming Bridge",
       "description":
-        "Explore our featured client engagements, enterprise platforms, native mobile solutions, and intelligent cloud systems.",
+        "Web platforms, mobile apps and AI tools we have designed and built for clients.",
     },
     {
       "@type": "BreadcrumbList",
@@ -43,9 +43,11 @@ const portfolioJsonLd = {
   ]
 };
 
-export default function PortfolioPage() {
+export default async function PortfolioPage() {
+  const projects = await getProjectsServer();
+
   return (
-    <main id="main-content" className="min-h-screen bg-background text-foreground transition-colors duration-200">
+    <div className="min-h-screen bg-background text-foreground transition-colors duration-200">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -53,11 +55,21 @@ export default function PortfolioPage() {
         }}
       />
       <Navbar />
-      <ProjectsSection isPage={true} />
-      <TechStackSection />
-      <StatsStrip />
-      <ContactSection />
+      <main id="main-content" tabIndex={-1} className="outline-none">
+      <PageHero
+        eyebrow="Our work"
+        title={
+          <>
+            Products we&apos;ve designed, <span className="text-foreground-subtle">built and launched.</span>
+          </>
+        }
+        description="A selection of client projects. Some work is under NDA and can't be shown here — ask us for examples closer to what you need."
+        className="border-b-0"
+      />
+      <HomeWork variant="page" initialProjects={projects} />
+      <HomeCTA standalone />
+      </main>
       <Footer />
-    </main>
+    </div>
   );
 }

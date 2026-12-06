@@ -1,67 +1,48 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
-import Script from "next/script";
+import { Inter, Bricolage_Grotesque } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "./components/ThemeProvider";
 import { ThemeSync } from "./components/ThemeSync";
-import { StoreProvider } from "./StoreProvider";
 import { AppPreloader } from "./components/AppPreloader";
-import { TawkTo } from "./components/TawkTo";
-import { ChatBot } from "./components/ChatBot";
-import { VisitorTracker } from "./components/VisitorTracker";
-import { Analytics } from "@vercel/analytics/react";
+import { DeferredWidgets } from "./components/DeferredWidgets";
 
 const inter = Inter({ subsets: ["latin"] });
-const gaMeasurementId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || "G-QCYK4XDQQN";
+const display = Bricolage_Grotesque({
+  subsets: ["latin"],
+  variable: "--font-display-face",
+});
+const SITE_URL = "https://www.programmingbridge.org";
+const DEFAULT_TITLE = "Programming Bridge | Web, Mobile & AI Software Studio";
+const DEFAULT_DESCRIPTION =
+  "We design and build web apps, mobile apps and AI tools for startups and growing businesses — and stay on after launch.";
 
+// "./" resolves to each page's own path (query strings dropped). Pages that
+// should point elsewhere override it; not-found.tsx clears it.
+// Share image: app/opengraph-image.tsx (1200×630), reused for twitter:image.
+// Icons: app/icon.png and app/apple-icon.png (file conventions).
+// Manifest: app/manifest.ts (served at /manifest.webmanifest).
 export const metadata: Metadata = {
-  metadataBase: new URL("https://www.programmingbridge.org"),
-  alternates: {
-    canonical: "./",
+  metadataBase: new URL(SITE_URL),
+  alternates: { canonical: "./" },
+  title: {
+    default: DEFAULT_TITLE,
+    template: "%s | Programming Bridge",
   },
-  title: "Programming Bridge | Full-Stack Digital Engineering Studio",
-  description:
-    "We design, build, and scale production-grade web applications, native mobile apps, and cloud infrastructures for startups and enterprise teams.",
+  description: DEFAULT_DESCRIPTION,
+  applicationName: "Programming Bridge",
   authors: [{ name: "Programming Bridge" }],
-  manifest: "/manifest.json",
-  icons: {
-    icon: [
-      { url: "/icon.png", sizes: "any" },
-      { url: "/logo.png", type: "image/png" },
-    ],
-    apple: [
-      { url: "/apple-icon.png", sizes: "180x180", type: "image/png" },
-    ],
-    shortcut: ["/icon.png"],
-  },
   openGraph: {
-    title: "Programming Bridge | Full-Stack Digital Engineering Studio",
-    description:
-      "Bespoke web applications, mobile platforms, and distributed cloud systems.",
     type: "website",
+    url: "/",
     siteName: "Programming Bridge",
-    images: [
-      {
-        url: "/og-image.png",
-        width: 1200,
-        height: 630,
-        alt: "Programming Bridge - Full-Stack Digital Engineering Studio",
-      },
-    ],
+    locale: "en_US",
+    title: DEFAULT_TITLE,
+    description: "Web apps, mobile apps and AI tools for startups and growing businesses.",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Programming Bridge | Full-Stack Digital Engineering Studio",
-    description:
-      "Bespoke web applications, mobile platforms, and distributed cloud systems.",
-    images: [
-      {
-        url: "/og-image.png",
-        width: 1200,
-        height: 630,
-        alt: "Programming Bridge - Full-Stack Digital Engineering Studio",
-      },
-    ],
+    title: DEFAULT_TITLE,
+    description: "Web apps, mobile apps and AI tools for startups and growing businesses.",
   },
 };
 
@@ -91,7 +72,7 @@ const jsonLdOrgAndWebsite = {
       "@id": "https://www.programmingbridge.org/#website",
       "url": "https://www.programmingbridge.org",
       "name": "Programming Bridge",
-      "description": "Full-Stack Digital Engineering Studio building bespoke web applications, mobile platforms, and distributed cloud systems.",
+      "description": DEFAULT_DESCRIPTION,
       "publisher": {
         "@id": "https://www.programmingbridge.org/#organization"
       }
@@ -140,56 +121,30 @@ export default function RootLayout({
       </head>
       <body
         suppressHydrationWarning
-        className={`${inter.className} min-h-screen bg-background text-foreground antialiased transition-colors duration-200`}
+        className={`${inter.className} ${display.variable} min-h-screen bg-background text-foreground antialiased transition-colors duration-200`}
       >
-        <StoreProvider>
-          <ThemeProvider
-            attribute="class"
-            defaultTheme="system"
-            enableSystem
-            disableTransitionOnChange={false}
+        <ThemeProvider
+          attribute="class"
+          defaultTheme="system"
+          enableSystem
+          disableTransitionOnChange={false}
+        >
+          {/* Skip to Main Content Link (L-03 Accessibility) */}
+          <a
+            href="#main-content"
+            className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[999999] focus:inline-flex focus:items-center focus:gap-2 focus:rounded-xl focus:bg-brand focus:px-5 focus:py-3 focus:text-sm focus:font-bold focus:text-white focus:shadow-2xl focus:ring-4 focus:ring-brand/30 focus:outline-none transition-all"
           >
-            {/* Skip to Main Content Link (L-03 Accessibility) */}
-            <a
-              href="#main-content"
-              className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[999999] focus:inline-flex focus:items-center focus:gap-2 focus:rounded-xl focus:bg-brand focus:px-5 focus:py-3 focus:text-sm focus:font-bold focus:text-white focus:shadow-2xl focus:ring-4 focus:ring-brand/30 focus:outline-none transition-all"
-            >
-              Skip to main content
-            </a>
+            Skip to main content
+          </a>
 
-            <ThemeSync />
-            <AppPreloader />
-            <VisitorTracker />
-            {children}
-            <Analytics />
-            <TawkTo />
-            <ChatBot />
-
-            {/* Google Analytics GA4 */}
-            {gaMeasurementId && (
-              <>
-                <Script
-                  strategy="afterInteractive"
-                  src={`https://www.googletagmanager.com/gtag/js?id=${gaMeasurementId}`}
-                />
-                <Script
-                  id="google-analytics-init"
-                  strategy="afterInteractive"
-                  dangerouslySetInnerHTML={{
-                    __html: `
-                      window.dataLayer = window.dataLayer || [];
-                      function gtag(){dataLayer.push(arguments);}
-                      gtag('js', new Date());
-                      gtag('config', '${gaMeasurementId}', {
-                        page_path: window.location.pathname,
-                      });
-                    `,
-                  }}
-                />
-              </>
-            )}
-          </ThemeProvider>
-        </StoreProvider>
+          <ThemeSync />
+          <AppPreloader />
+          {children}
+          {/* ChatBot cluster, cookie banner, visit tracking, analytics (GA4 only after
+              consent) and the Tawk loader mount after first paint (idle or first
+              interaction). Redux lives in the admin layouts only (app/dashboard, app/login). */}
+          <DeferredWidgets />
+        </ThemeProvider>
       </body>
     </html>
   );

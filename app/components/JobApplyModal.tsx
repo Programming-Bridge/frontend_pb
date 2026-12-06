@@ -19,11 +19,7 @@ import {
   FileCheck,
   Trash2,
 } from "lucide-react";
-import {
-  submitJobApplication,
-  type JobApplicationData,
-  type Career,
-} from "@/app/services/careerService";
+import type { JobApplicationData, Career } from "@/app/services/careerService";
 
 interface JobApplyModalProps {
   isOpen: boolean;
@@ -146,6 +142,8 @@ export function JobApplyModal({
         coverLetter: coverLetter.trim(),
       };
 
+      // Loaded on submit only, so the page doesn't ship axios up front.
+      const { submitJobApplication } = await import("@/app/services/careerService");
       await submitJobApplication(payload);
       setSuccess(true);
     } catch (err) {
@@ -199,7 +197,7 @@ export function JobApplyModal({
 
         {success ? (
           /* Success Screen */
-          <div className="py-8 text-center space-y-5">
+          <div role="status" className="py-8 text-center space-y-5">
             <div className="relative mx-auto flex h-20 w-20 items-center justify-center overflow-hidden rounded-2xl bg-brand/10 ring-8 ring-brand/5 shadow-lg">
               <Image
                 src="/logo.png"
@@ -238,7 +236,7 @@ export function JobApplyModal({
             <div className="pt-3">
               <button
                 onClick={handleResetAndClose}
-                className="inline-flex items-center justify-center rounded-xl bg-brand px-6 py-3 text-sm font-semibold text-white shadow-md shadow-brand/20 hover:bg-brand-hover transition-all cursor-pointer"
+                className="inline-flex items-center justify-center rounded-xl bg-brand px-6 py-3 text-sm font-semibold text-brand-foreground shadow-md shadow-brand/20 hover:bg-brand-hover transition-all cursor-pointer"
               >
                 <span>Done</span>
               </button>
@@ -273,7 +271,7 @@ export function JobApplyModal({
             </div>
 
             {error && (
-              <div className="mt-4 flex items-center gap-2.5 rounded-xl border border-red-500/20 bg-red-500/10 p-3 text-xs text-red-400">
+              <div role="alert" className="mt-4 flex items-center gap-2.5 rounded-xl border border-red-500/20 bg-red-500/10 p-3 text-xs text-red-600 dark:text-red-400">
                 <AlertCircle className="h-4 w-4 shrink-0" />
                 <span>{error}</span>
               </div>
@@ -283,15 +281,16 @@ export function JobApplyModal({
             <form onSubmit={handleSubmit} className="mt-5 space-y-4">
               {/* Role Selection */}
               <div>
-                <label className="block text-xs font-bold text-foreground mb-1.5 flex items-center gap-1.5">
+                <label htmlFor="job-modal-position" className="block text-xs font-bold text-foreground mb-1.5 flex items-center gap-1.5">
                   <Briefcase className="h-3.5 w-3.5 text-brand" />
                   <span>Target Position *</span>
                 </label>
                 <select
+                  id="job-modal-position"
                   value={roleApplied}
                   onChange={(e) => setRoleApplied(e.target.value)}
                   required
-                  className="w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-xs sm:text-sm text-foreground focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand transition-colors"
+                  className="w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-base sm:text-sm text-foreground focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand transition-colors"
                 >
                   {allRoles && allRoles.length > 0 ? (
                     allRoles.map((role, idx) => (
@@ -310,32 +309,34 @@ export function JobApplyModal({
               {/* Grid: Name & Email */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold text-foreground mb-1.5 flex items-center gap-1.5">
+                  <label htmlFor="job-modal-full-name" className="block text-xs font-bold text-foreground mb-1.5 flex items-center gap-1.5">
                     <User className="h-3.5 w-3.5 text-brand" />
                     <span>Full Name *</span>
                   </label>
                   <input
+                    id="job-modal-full-name"
                     type="text"
                     required
                     placeholder="e.g. John Doe"
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
-                    className="w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-xs sm:text-sm text-foreground placeholder:text-foreground-subtle focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand transition-colors"
+                    className="w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-base sm:text-sm text-foreground placeholder:text-foreground-subtle focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand transition-colors"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-foreground mb-1.5 flex items-center gap-1.5">
+                  <label htmlFor="job-modal-email" className="block text-xs font-bold text-foreground mb-1.5 flex items-center gap-1.5">
                     <Mail className="h-3.5 w-3.5 text-brand" />
                     <span>Email Address *</span>
                   </label>
                   <input
+                    id="job-modal-email"
                     type="email"
                     required
                     placeholder="john@example.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-xs sm:text-sm text-foreground placeholder:text-foreground-subtle focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand transition-colors"
+                    className="w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-base sm:text-sm text-foreground placeholder:text-foreground-subtle focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand transition-colors"
                   />
                 </div>
               </div>
@@ -343,28 +344,30 @@ export function JobApplyModal({
               {/* Grid: Phone & Experience */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold text-foreground mb-1.5 flex items-center gap-1.5">
+                  <label htmlFor="job-modal-phone" className="block text-xs font-bold text-foreground mb-1.5 flex items-center gap-1.5">
                     <Phone className="h-3.5 w-3.5 text-brand" />
                     <span>Phone / WhatsApp</span>
                   </label>
                   <input
+                    id="job-modal-phone"
                     type="tel"
                     placeholder="+1 (555) 019-2834"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value.replace(/[^\d+()-\s.]/g, ""))}
-                    className="w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-xs sm:text-sm text-foreground placeholder:text-foreground-subtle focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand transition-colors"
+                    className="w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-base sm:text-sm text-foreground placeholder:text-foreground-subtle focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand transition-colors"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-foreground mb-1.5 flex items-center gap-1.5">
+                  <label htmlFor="job-modal-experience" className="block text-xs font-bold text-foreground mb-1.5 flex items-center gap-1.5">
                     <Clock className="h-3.5 w-3.5 text-brand" />
                     <span>Years of Experience</span>
                   </label>
                   <select
+                    id="job-modal-experience"
                     value={experienceYears}
                     onChange={(e) => setExperienceYears(e.target.value)}
-                    className="w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-xs sm:text-sm text-foreground focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand transition-colors"
+                    className="w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-base sm:text-sm text-foreground focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand transition-colors"
                   >
                     <option value="1-2 Years">1-2 Years</option>
                     <option value="3-5 Years">3-5 Years (Mid-Senior)</option>
@@ -376,7 +379,7 @@ export function JobApplyModal({
 
               {/* RESUME / CV FILE UPLOAD SECTION */}
               <div>
-                <label className="block text-xs font-bold text-foreground mb-1.5 flex items-center justify-between">
+                <label htmlFor="resume-file-upload" className="block text-xs font-bold text-foreground mb-1.5 flex items-center justify-between">
                   <span className="flex items-center gap-1.5">
                     <FileText className="h-3.5 w-3.5 text-brand" />
                     <span>Upload Resume / CV (PDF, DOCX, DOC)</span>
@@ -397,7 +400,7 @@ export function JobApplyModal({
                   /* Uploaded File Pill */
                   <div className="flex items-center justify-between rounded-xl border border-brand/40 bg-brand-tint/40 p-3">
                     <div className="flex items-center gap-2.5 overflow-hidden">
-                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand text-white shadow-xs">
+                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand text-brand-foreground shadow-xs">
                         <FileCheck className="h-4 w-4" />
                       </div>
                       <div className="truncate text-left">
@@ -415,6 +418,7 @@ export function JobApplyModal({
                       onClick={handleRemoveFile}
                       className="rounded-lg p-1.5 text-foreground-muted hover:bg-surface hover:text-red-500 transition-colors cursor-pointer"
                       title="Remove file"
+                    aria-label="Remove attached file"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -439,45 +443,48 @@ export function JobApplyModal({
               {/* Grid: Portfolio / GitHub & Optional Resume Link */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold text-foreground mb-1.5 flex items-center gap-1.5">
+                  <label htmlFor="job-modal-github" className="block text-xs font-bold text-foreground mb-1.5 flex items-center gap-1.5">
                     <Link2 className="h-3.5 w-3.5 text-brand" />
                     <span>GitHub or Portfolio URL</span>
                   </label>
                   <input
+                    id="job-modal-github"
                     type="url"
                     placeholder="https://github.com/username"
                     value={githubUrl}
                     onChange={(e) => setGithubUrl(e.target.value)}
-                    className="w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-xs sm:text-sm text-foreground placeholder:text-foreground-subtle focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand transition-colors"
+                    className="w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-base sm:text-sm text-foreground placeholder:text-foreground-subtle focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand transition-colors"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-foreground mb-1.5 flex items-center gap-1.5">
+                  <label htmlFor="job-modal-resume-url" className="block text-xs font-bold text-foreground mb-1.5 flex items-center gap-1.5">
                     <FileText className="h-3.5 w-3.5 text-brand" />
                     <span>Or Online Resume / Drive Link</span>
                   </label>
                   <input
+                    id="job-modal-resume-url"
                     type="url"
                     placeholder="https://drive.google.com/... or LinkedIn"
                     value={resumeUrl}
                     onChange={(e) => setResumeUrl(e.target.value)}
-                    className="w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-xs sm:text-sm text-foreground placeholder:text-foreground-subtle focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand transition-colors"
+                    className="w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-base sm:text-sm text-foreground placeholder:text-foreground-subtle focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand transition-colors"
                   />
                 </div>
               </div>
 
               {/* Cover Letter / Note */}
               <div>
-                <label className="block text-xs font-bold text-foreground mb-1.5">
+                <label htmlFor="job-modal-cover-note" className="block text-xs font-bold text-foreground mb-1.5">
                   Why are you a good fit for this role? (Optional)
                 </label>
                 <textarea
+                  id="job-modal-cover-note"
                   rows={2}
                   placeholder="Share a brief overview of relevant projects, architecture experience, or achievements..."
                   value={coverLetter}
                   onChange={(e) => setCoverLetter(e.target.value)}
-                  className="w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-xs sm:text-sm text-foreground placeholder:text-foreground-subtle focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand transition-colors resize-none"
+                  className="w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-base sm:text-sm text-foreground placeholder:text-foreground-subtle focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand transition-colors resize-none"
                 />
               </div>
 
@@ -493,7 +500,7 @@ export function JobApplyModal({
                 <button
                   type="submit"
                   disabled={loading}
-                  className="inline-flex items-center gap-2 rounded-xl bg-brand px-6 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-md shadow-brand/20 hover:bg-brand-hover transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
+                  className="inline-flex items-center gap-2 rounded-xl bg-brand px-6 py-2.5 text-xs sm:text-sm font-semibold text-brand-foreground shadow-md shadow-brand/20 hover:bg-brand-hover transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
                 >
                   {loading ? (
                     <span>Submitting Application...</span>

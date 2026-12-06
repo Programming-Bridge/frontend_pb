@@ -1,26 +1,29 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  MessageSquare,
-  X,
-  Send,
-  Sparkles,
-  Bot,
-  ArrowRight,
-  ExternalLink,
-  RefreshCw,
-  Minimize2,
-  Maximize2,
-} from "lucide-react";
+import { MessageSquare, X, Send, ArrowRight, RefreshCw } from "lucide-react";
+import { hasOptionalConsent, setConsent } from "@/lib/consent";
+import { openLiveChat, LIVE_CHAT_STATUS_EVENT, type LiveChatStatus } from "./TawkTo";
+import { MobileCTA } from "./MobileCTA";
+import { OPEN_CHATBOT_EVENT, openGlobalChatBot, takeChatbotPending } from "@/lib/client/widgetEvents";
+
+/**
+ * A small rule-based assistant (keyword matching, no AI) plus the site's single
+ * floating contact cluster: WhatsApp + chat, bottom-right. Also mounts the
+ * mobile "Get an estimate" bar so the two never overlap.
+ */
+
+const WHATSAPP_NUMBER = "923155831940";
+const CONTACT_EMAIL = "official@programmingbridge.org";
+
+type ActionId = "pricing" | "services" | "human" | "consent_live" | "whatsapp";
 
 interface QuickAction {
   label: string;
-  action: string;
+  action?: ActionId;
   href?: string;
-  budget?: string;
 }
 
 interface Message {
@@ -32,521 +35,530 @@ interface Message {
 }
 
 const INITIAL_QUICK_ACTIONS: QuickAction[] = [
-  { label: "🚀 View Featured Projects", action: "navigate_portfolio", href: "/portfolio" },
-  { label: "💼 Explore Engineering Services", action: "navigate_services", href: "/services" },
-  { label: "💰 Request Instant Quotation", action: "quote_flow" },
-  { label: "⚡ Talk to Technical Lead", action: "whatsapp_connect" },
-  { label: "📅 Schedule Discovery Call", action: "navigate_contact", href: "/contact" },
+  { label: "See our work", href: "/portfolio" },
+  { label: "Services", action: "services" },
+  { label: "Rough pricing", action: "pricing" },
+  { label: "Talk to a person", action: "human" },
+  { label: "Start a project", href: "/contact" },
+];
+
+const DIRECT_CONTACT_ACTIONS: QuickAction[] = [
+  { label: "WhatsApp", action: "whatsapp" },
+  { label: "Email us", href: `mailto:${CONTACT_EMAIL}` },
+  { label: "Contact form", href: "/contact" },
 ];
 
 const BOT_KNOWLEDGE_BASE: { keywords: string[]; reply: string; quickActions?: QuickAction[] }[] = [
   {
-    keywords: ["price", "cost", "quote", "pricing", "budget", "how much", "rate", "estimation"],
+    keywords: ["price", "cost", "quote", "pricing", "budget", "how much", "rate", "estimat"],
     reply:
-      "We provide affordable, high-efficiency engineering packages tailored for high-growth startups and global enterprises:\n\n• **MVP Launch Tier:** $300 – $800 (4–8 Business Days)\n• **Full-Stack SaaS Platform:** $1,000 – $2,500 (2–4 Weeks)\n• **Enterprise Distributed Architecture:** $3,000+ (Bespoke SLA)\n\nWould you like to start a formal project inquiry or discuss directly with our technical lead?",
+      "Typical starting points:\n\n• MVP / first version: $300 – $800 (4–8 business days)\n• Full-stack SaaS platform: $1,000 – $2,500 (2–4 weeks)\n• Larger distributed systems: $3,000+ (scoped per project)\n\nFor an exact figure, send a few lines about the project and we'll reply with questions and a written proposal.",
     quickActions: [
-      { label: "📝 Fill Project Inquiry", action: "navigate_contact", href: "/contact" },
-      { label: "💬 Connect on WhatsApp", action: "whatsapp_connect" },
+      { label: "Start an inquiry", href: "/contact" },
+      { label: "Talk to a person", action: "human" },
     ],
   },
   {
-    keywords: ["service", "services", "offer", "capabilities", "tech stack", "what do you do"],
+    keywords: ["service", "services", "offer", "capabilities", "tech stack", "what do you do", "build"],
     reply:
-      "Our full-cycle agency engineering disciplines include:\n\n1. **Bespoke Web & Cloud Systems** (Next.js 15, React 19, Node.js, Go)\n2. **Mobile App Engineering** (Kotlin Jetpack Compose, Flutter, React Native)\n3. **AI, LLMs & Multi-Agent Workflows** (PyTorch, RAG, Qdrant, LangChain)\n4. **Cloud Infrastructure & DevOps** (AWS, K8s, Docker, CI/CD)\n5. **Headless CMS & High-Volume E-Commerce** (WordPress ISR, Shopify, Medusa)",
+      "What we build:\n\n1. Web apps and cloud systems (Next.js, React, Node.js, Go)\n2. Mobile apps (Kotlin with Jetpack Compose, Flutter, React Native)\n3. AI features and automation (LLMs, RAG, LangChain, PyTorch, Qdrant)\n4. Cloud infrastructure and DevOps (AWS, Kubernetes, Docker, CI/CD)\n5. WordPress, headless CMS and e-commerce (WordPress, Shopify, Medusa)",
     quickActions: [
-      { label: "Explore All 8 Services", action: "navigate_services", href: "/services" },
-      { label: "View Client Case Studies", action: "navigate_portfolio", href: "/portfolio" },
+      { label: "All services", href: "/services" },
+      { label: "See our work", href: "/portfolio" },
     ],
+  },
+  {
+    keywords: ["career", "job", "hiring", "vacanc", "intern", "position"],
+    reply: "Open roles are listed on the careers page, with a short form to apply.",
+    quickActions: [{ label: "Careers", href: "/about/careers" }],
+  },
+  {
+    keywords: ["person", "human", "agent", "live chat", "someone"],
+    reply: "Sure — you can chat live with the team, or use WhatsApp or email.",
+    quickActions: [{ label: "Open live chat", action: "human" }, ...DIRECT_CONTACT_ACTIONS],
   },
   {
     keywords: ["contact", "email", "phone", "call", "reach", "talk", "whatsapp", "meet"],
-    reply:
-      "You can connect directly with our engineering leadership:\n\n• **Email:** `official@programmingbridge.org`\n• **WhatsApp Live:** `+92 315 5831940` (Instant Response)\n• **SLA Response Window:** Under 2 hours (24/7 Global Coverage)",
+    reply: `You can reach the team directly:\n\n• Email: ${CONTACT_EMAIL}\n• WhatsApp: +92 315 5831940\n\nWe reply within one business day, usually sooner.`,
     quickActions: [
-      { label: "Open WhatsApp Live Chat", action: "whatsapp_connect" },
-      { label: "Submit Inquiry Form", action: "navigate_contact", href: "/contact" },
+      { label: "WhatsApp", action: "whatsapp" },
+      { label: "Contact form", href: "/contact" },
     ],
   },
   {
-    keywords: ["hello", "hi", "hey", "assalam", "good morning", "good evening"],
+    keywords: ["hello", "hi", "hey", "assalam", "salam", "good morning", "good evening"],
     reply:
-      "Hello! 👋 Welcome to Programming Bridge. I'm your digital engineering assistant. How can we help elevate your software, web, mobile, or AI product today?",
+      "Hello! I can answer a few common questions about services, pricing and how we work. For anything else, a person from the team is one tap away.",
     quickActions: INITIAL_QUICK_ACTIONS.slice(0, 4),
   },
 ];
 
-export function openGlobalChatBot() {
-  if (typeof window !== "undefined") {
-    window.dispatchEvent(new CustomEvent("open-pb-chatbot"));
-  }
+const WELCOME_TEXT =
+  "Hi, this is Programming Bridge. I'm a simple assistant with quick answers about our services, pricing and process.\n\nFor anything else, you can talk to a person from the team.";
+
+const FALLBACK_REPLY =
+  "I can only answer a few common questions. The team can help with anything else — send an inquiry or talk to a person.";
+
+function now() {
+  return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 }
+
+function welcomeMessage(): Message {
+  return { id: `welcome-${Date.now()}`, sender: "bot", text: WELCOME_TEXT, timestamp: "", quickActions: INITIAL_QUICK_ACTIONS };
+}
+
+/** wa.me link with a pre-filled message naming the page the visitor is on. */
+function whatsappHref() {
+  let text = "Hi Programming Bridge, I'd like to talk about a project.";
+  if (typeof window !== "undefined") {
+    const title = (document.title || "").split("|")[0].trim();
+    const path = window.location.pathname;
+    text = `Hi Programming Bridge, I'm on your ${title ? `"${title}" page (${path})` : `page ${path}`} and I'd like to talk about a project.`;
+  }
+  return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
+}
+
+function WhatsAppIcon({ className = "" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
+      <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z" />
+    </svg>
+  );
+}
+
+// Re-exported for existing callers. The implementation lives in a dependency-free
+// module so Navbar/Footer don't pull the ChatBot into their chunk.
+export { openGlobalChatBot };
 
 export function ChatBot() {
   const pathname = usePathname();
   if (pathname?.startsWith("/dashboard") || pathname?.startsWith("/login")) {
     return null;
   }
+  return <ChatBotWidget />;
+}
 
+function ChatBotWidget() {
   const [isOpen, setIsOpen] = useState(false);
-  const [isMinimized, setIsMinimized] = useState(false);
   const [showPromptBadge, setShowPromptBadge] = useState(false);
-  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  // The tap that opens the mobile menu can also be what loads this widget, so the
+  // "drawer opened" event may already have fired: start from the DOM (client-only component).
+  const [isDrawerOpen, setIsDrawerOpen] = useState(
+    () => typeof document !== "undefined" && document.getElementById("mobile-menu") !== null
+  );
   const [inputText, setInputText] = useState("");
   const [isTyping, setIsTyping] = useState(false);
-  const [messages, setMessages] = useState<Message[]>([
-    {
-      id: "welcome-1",
-      sender: "bot",
-      text: "👋 Hi! Welcome to **Programming Bridge**.\n\nWe are a full-stack digital engineering studio building production-grade web applications, mobile platforms, and AI systems. How can I help you today?",
-      timestamp: "Just now",
-      quickActions: INITIAL_QUICK_ACTIONS,
-    },
-  ]);
+  const [messages, setMessages] = useState<Message[]>(() => [welcomeMessage()]);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const launcherRef = useRef<HTMLButtonElement>(null);
+  const liveChatPendingRef = useRef(false);
+  const wasOpenRef = useRef(false);
 
-  // Listen for global open event from Navbar, Hero, or buttons
-  useEffect(() => {
-    const handleOpen = () => {
-      setIsOpen(true);
-      setIsMinimized(false);
-      setShowPromptBadge(false);
-    };
-
-    const handleDrawer = (e: any) => {
-      setIsDrawerOpen(Boolean(e.detail?.open));
-    };
-
-    window.addEventListener("open-pb-chatbot", handleOpen);
-    window.addEventListener("pb-mobile-drawer", handleDrawer);
-    (window as any).openChatBot = handleOpen;
-
-    return () => {
-      window.removeEventListener("open-pb-chatbot", handleOpen);
-      window.removeEventListener("pb-mobile-drawer", handleDrawer);
-    };
+  const addBotMessage = useCallback((text: string, quickActions?: QuickAction[]) => {
+    setMessages((prev) => [
+      ...prev,
+      { id: `bot-${Date.now()}-${prev.length}`, sender: "bot", text, timestamp: now(), quickActions },
+    ]);
   }, []);
 
-  // Show prompt popup after 20 seconds if not opened yet (Finding 9)
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      if (!isOpen) {
-        setShowPromptBadge(true);
-      }
-    }, 20000);
+  const openPanel = useCallback(() => {
+    setIsOpen(true);
+    setShowPromptBadge(false);
+  }, []);
 
+  const closePanel = useCallback(() => setIsOpen(false), []);
+
+  // Global open event (Navbar drawer, Footer, etc.) and mobile-drawer visibility.
+  useEffect(() => {
+    const handleDrawer = (e: Event) => {
+      setIsDrawerOpen(Boolean((e as CustomEvent<{ open?: boolean }>).detail?.open));
+    };
+    const handleOpen = () => {
+      takeChatbotPending();
+      openPanel();
+    };
+    window.addEventListener(OPEN_CHATBOT_EVENT, handleOpen);
+    window.addEventListener("pb-mobile-drawer", handleDrawer);
+    (window as Window & { openChatBot?: () => void }).openChatBot = openPanel;
+    // The ChatBot mounts late (DeferredWidgets): honour an "open" request made before that.
+    const pendingTimer = window.setTimeout(() => {
+      if (takeChatbotPending()) openPanel();
+    }, 0);
+    return () => {
+      window.clearTimeout(pendingTimer);
+      window.removeEventListener(OPEN_CHATBOT_EVENT, handleOpen);
+      window.removeEventListener("pb-mobile-drawer", handleDrawer);
+    };
+  }, [openPanel]);
+
+  // Live chat (Tawk.to) result after "Talk to a person".
+  useEffect(() => {
+    const handleStatus = (e: Event) => {
+      if (!liveChatPendingRef.current) return;
+      liveChatPendingRef.current = false;
+      const status = (e as CustomEvent<{ status: LiveChatStatus }>).detail?.status;
+      if (status === "opened") {
+        setIsOpen(false);
+      } else {
+        addBotMessage(
+          "Live chat didn't load — it may be blocked by your browser or an extension. You can reach the same team on WhatsApp or by email.",
+          DIRECT_CONTACT_ACTIONS
+        );
+      }
+    };
+    window.addEventListener(LIVE_CHAT_STATUS_EVENT, handleStatus);
+    return () => window.removeEventListener(LIVE_CHAT_STATUS_EVENT, handleStatus);
+  }, [addBotMessage]);
+
+  // Prompt bubble: once per session, after 20 s, only on screens ≥ 640px (CSS hides it below).
+  useEffect(() => {
+    if (isOpen) return;
+    const SEEN_KEY = "pb_chat_prompt_seen";
+    const timer = setTimeout(() => {
+      if (window.matchMedia && !window.matchMedia("(min-width: 640px)").matches) return;
+      try {
+        if (sessionStorage.getItem(SEEN_KEY)) return;
+        sessionStorage.setItem(SEEN_KEY, "1");
+      } catch {}
+      setShowPromptBadge(true);
+    }, 20000);
     return () => clearTimeout(timer);
   }, [isOpen]);
 
-  // Auto-scroll messages to bottom
+  // Keep the newest message in view.
   useEffect(() => {
-    if (isOpen && !isMinimized) {
-      messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-    }
-  }, [messages, isOpen, isMinimized, isTyping]);
+    if (isOpen) messagesEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [messages, isOpen, isTyping]);
 
-  // Focus input when opened
+  // Focus management: into the panel on open, back to the launcher on close.
   useEffect(() => {
-    if (isOpen && !isMinimized) {
-      setTimeout(() => {
-        inputRef.current?.focus();
-      }, 150);
+    if (isOpen) {
+      wasOpenRef.current = true;
+      const t = setTimeout(() => {
+        // Avoid popping the on-screen keyboard on touch devices.
+        const finePointer = window.matchMedia?.("(pointer: fine)").matches;
+        if (finePointer) inputRef.current?.focus();
+        else panelRef.current?.focus();
+      }, 50);
+      return () => clearTimeout(t);
     }
-  }, [isOpen, isMinimized]);
+    if (wasOpenRef.current) {
+      wasOpenRef.current = false;
+      launcherRef.current?.focus();
+    }
+  }, [isOpen]);
+
+  // Escape closes the panel.
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        setIsOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isOpen]);
 
   const openWhatsApp = () => {
-    const phone = "923155831940";
-    const text = encodeURIComponent(
-      "Hello Programming Bridge Team! I would like to discuss a software engineering project."
-    );
-    window.open(`https://wa.me/${phone}?text=${text}`, "_blank", "noopener,noreferrer");
+    window.open(whatsappHref(), "_blank", "noopener,noreferrer");
   };
 
-  const openTawkToLiveChat = () => {
-    if (typeof window !== "undefined" && window.Tawk_API && typeof window.Tawk_API.maximize === "function") {
-      window.Tawk_API.maximize();
-      setIsOpen(false);
-    } else {
-      handleBotResponse("Our 24/7 human live chat is initializing. You can also connect directly via WhatsApp or our Contact form!", [
-        { label: "📱 WhatsApp Support", action: "whatsapp" },
-        { label: "📩 Contact Form", action: "navigate_contact", href: "/contact" },
-      ]);
-    }
-  };
-
-  const handleAction = (action: string, href?: string) => {
-    if (href) {
-      setIsOpen(false);
+  const requestLiveChat = () => {
+    if (!hasOptionalConsent()) {
+      addBotMessage(
+        "Live chat runs on Tawk.to, a third-party service that uses cookies. To use it, allow optional cookies (this also enables analytics). Or reach the same team on WhatsApp or by email — no cookies needed.",
+        [{ label: "Allow optional cookies and open chat", action: "consent_live" }, ...DIRECT_CONTACT_ACTIONS]
+      );
       return;
     }
-
-    if (action === "whatsapp") {
-      openWhatsApp();
-      return;
-    }
-
-    if (action === "tawk") {
-      openTawkToLiveChat();
-      return;
-    }
-
-    if (action === "quote") {
-      sendUserMessage("I want to get a project quote and estimate.");
-      return;
-    }
-
-    if (action === "services") {
-      sendUserMessage("What technical services and tech stack do you provide?");
-      return;
-    }
-
-    if (action === "pricing") {
-      sendUserMessage("What are your pricing models and delivery timelines?");
-      return;
-    }
-
-    if (action === "contact") {
-      sendUserMessage("How can I speak directly with a tech lead or team?");
-      return;
-    }
-
-    if (action === "careers") {
-      sendUserMessage("Are there any open positions or careers available?");
-      return;
+    liveChatPendingRef.current = true;
+    addBotMessage("Connecting you to the team…");
+    if (!openLiveChat()) {
+      liveChatPendingRef.current = false;
+      addBotMessage("Live chat isn't available right now. You can reach the team on WhatsApp or by email.", DIRECT_CONTACT_ACTIONS);
     }
   };
 
   const sendUserMessage = (textToSend?: string) => {
-    const query = (textToSend || inputText).trim();
+    const query = (textToSend ?? inputText).trim();
     if (!query) return;
 
-    const userMsg: Message = {
-      id: `user-${Date.now()}`,
-      sender: "user",
-      text: query,
-      timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-    };
-
-    setMessages((prev) => [...prev, userMsg]);
-    if (!textToSend) setInputText("");
+    setMessages((prev) => [...prev, { id: `user-${Date.now()}`, sender: "user", text: query, timestamp: now() }]);
+    if (textToSend === undefined) setInputText("");
     setIsTyping(true);
 
-    // AI Knowledge matching
     setTimeout(() => {
       const lower = query.toLowerCase();
-      let matched = BOT_KNOWLEDGE_BASE.find((item) =>
-        item.keywords.some((kw) => lower.includes(kw))
-      );
-
-      let replyText =
-        "Thank you for reaching out! Our engineering leads can help architect, design, and deliver your solution. Would you like to get a quote, explore our services, or talk directly with our team?";
-      let quickActions = INITIAL_QUICK_ACTIONS;
-
-      if (matched) {
-        replyText = matched.reply;
-        quickActions = matched.quickActions || INITIAL_QUICK_ACTIONS;
-      }
-
-      const botMsg: Message = {
-        id: `bot-${Date.now()}`,
-        sender: "bot",
-        text: replyText,
-        timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-        quickActions,
-      };
-
+      const matched = BOT_KNOWLEDGE_BASE.find((item) => item.keywords.some((kw) => lower.includes(kw)));
       setIsTyping(false);
-      setMessages((prev) => [...prev, botMsg]);
-    }, 600);
+      addBotMessage(matched?.reply ?? FALLBACK_REPLY, matched?.quickActions ?? INITIAL_QUICK_ACTIONS);
+    }, 500);
   };
 
-  const handleBotResponse = (text: string, quickActions?: { label: string; action: string; href?: string }[]) => {
-    const botMsg: Message = {
-      id: `bot-${Date.now()}`,
-      sender: "bot",
-      text,
-      timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-      quickActions,
-    };
-    setMessages((prev) => [...prev, botMsg]);
+  const handleAction = (action?: ActionId) => {
+    switch (action) {
+      case "whatsapp":
+        openWhatsApp();
+        return;
+      case "human":
+        requestLiveChat();
+        return;
+      case "consent_live":
+        // Explicit click on a button that says it grants optional cookies.
+        setConsent("granted");
+        requestLiveChat();
+        return;
+      case "pricing":
+        sendUserMessage("What does a project usually cost?");
+        return;
+      case "services":
+        sendUserMessage("What services do you offer?");
+        return;
+    }
   };
 
-  const resetChat = () => {
-    setMessages([
-      {
-        id: `welcome-${Date.now()}`,
-        sender: "bot",
-        text: "👋 Chat reset! How else can Programming Bridge assist your engineering project today?",
-        timestamp: "Just now",
-        quickActions: INITIAL_QUICK_ACTIONS,
-      },
-    ]);
-  };
+  const resetChat = () => setMessages([welcomeMessage()]);
+
+  const chipClass =
+    "inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3.5 py-2 text-sm font-medium transition-colors cursor-pointer";
 
   return (
-    <div
-      style={{ zIndex: 40 }}
-      className={`fixed bottom-5 right-5 pointer-events-none flex flex-col items-end font-sans select-none transition-opacity duration-200 ${
-        isDrawerOpen ? "opacity-0 pointer-events-none hidden" : "opacity-100"
-      }`}
-    >
-      {/* 1. Proactive Welcome Tooltip / Prompt Badge */}
-      {!isOpen && showPromptBadge && (
-        <div className="relative mb-3 animate-bounce pointer-events-auto">
-          <div className="relative flex items-center gap-2.5 rounded-2xl border border-brand/30 bg-surface p-3.5 shadow-2xl backdrop-blur-md dark:bg-card">
+    <>
+      <MobileCTA suppressed={isOpen || isDrawerOpen} />
+
+      <div
+        className={`pointer-events-none fixed right-4 z-40 flex flex-col items-end bottom-[calc(1rem+env(safe-area-inset-bottom))] ${
+          isDrawerOpen ? "hidden" : ""
+        }`}
+      >
+        {/* Prompt bubble (≥ 640px only) */}
+        {!isOpen && showPromptBadge && (
+          <div className="pointer-events-auto relative mb-3 hidden sm:block">
+            <button
+              type="button"
+              onClick={openPanel}
+              className="flex max-w-[260px] flex-col items-start rounded-2xl border border-border bg-card px-4 py-3 pr-8 text-left shadow-lg shadow-black/5 transition-colors hover:border-border-hover cursor-pointer"
+            >
+              <span className="text-sm font-semibold text-foreground">Questions about a project?</span>
+              <span className="mt-0.5 text-sm text-foreground-muted">Get quick answers or talk to the team.</span>
+            </button>
             <button
               type="button"
               onClick={() => setShowPromptBadge(false)}
-              className="absolute -top-2 -right-2 flex h-5 w-5 items-center justify-center rounded-full bg-border text-foreground-muted hover:bg-surface-hover hover:text-foreground cursor-pointer"
-              aria-label="Dismiss message"
+              className="absolute -right-3 -top-3 flex h-11 w-11 items-center justify-center rounded-full cursor-pointer group"
+              aria-label="Dismiss"
             >
-              <X className="h-3 w-3" />
+              <span className="flex h-6 w-6 items-center justify-center rounded-full border border-border bg-surface text-foreground-muted group-hover:text-foreground">
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+              </span>
             </button>
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-brand text-black font-bold">
-              <Bot className="h-4 w-4" />
-            </div>
-            <div
-              className="cursor-pointer text-left"
-              onClick={() => {
-                setIsOpen(true);
-                setShowPromptBadge(false);
-              }}
-            >
-              <p className="text-xs font-extrabold text-foreground">Need help with your project?</p>
-              <p className="text-xs text-foreground-muted">Chat with our AI & Live Support Lead 👋</p>
-            </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {/* 2. Interactive Chat Window */}
-      {isOpen && (
-        <div
-          className={`pointer-events-auto relative mb-3 flex flex-col overflow-hidden rounded-3xl border border-border bg-card shadow-2xl backdrop-blur-xl transition-all duration-200 ${
-            isMinimized
-              ? "h-16 w-80 sm:w-96"
-              : "h-[540px] max-h-[82vh] w-[92vw] sm:w-[390px] shadow-brand/10"
-          }`}
-          role="dialog"
-          aria-label="Programming Bridge Chat Assistant"
-        >
-          {/* Header */}
-          <div className="flex items-center justify-between border-b border-border bg-surface/90 px-4 py-3.5 backdrop-blur-md">
-            <div className="flex items-center gap-2.5">
-              <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-brand to-brand-cyan text-white shadow-md shadow-brand/20">
-                <Bot className="h-5 w-5 text-black" />
-                <span className="absolute -bottom-0.5 -right-0.5 flex h-2.5 w-2.5">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
-                  <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500 ring-1 ring-card"></span>
-                </span>
+        {/* Chat panel */}
+        {isOpen && (
+          <div
+            ref={panelRef}
+            tabIndex={-1}
+            role="dialog"
+            aria-labelledby="pb-chat-title"
+            id="pb-chat-panel"
+            className="pointer-events-auto mb-3 flex h-[min(540px,calc(100dvh-10rem))] w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-3xl border border-border bg-card shadow-2xl shadow-black/10 outline-none sm:w-[380px]"
+          >
+            {/* Header */}
+            <div className="flex items-center justify-between border-b border-border px-4 py-2">
+              <div>
+                <p id="pb-chat-title" className="font-display text-sm font-semibold text-foreground">
+                  Quick answers
+                </p>
+                <p className="text-xs text-foreground-muted">Automated assistant · a person is one tap away</p>
               </div>
-              <div className="flex flex-col">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-xs font-extrabold text-foreground tracking-tight">PB Engineering Bot</span>
-                  <span className="rounded bg-brand/15 px-1 py-0.2 text-[9px] font-bold text-brand uppercase">AI 2.0</span>
-                </div>
-                <span className="text-xs text-foreground-muted">● Typically replies instantly</span>
-              </div>
-            </div>
-
-            {/* Header Controls */}
-            <div className="flex items-center gap-1">
-              <button
-                onClick={resetChat}
-                title="Restart conversation"
-                className="flex h-7 w-7 items-center justify-center rounded-lg text-foreground-muted hover:bg-surface-hover hover:text-foreground transition-colors cursor-pointer"
-              >
-                <RefreshCw className="h-3.5 w-3.5" />
-              </button>
-              <button
-                onClick={() => setIsMinimized(!isMinimized)}
-                title={isMinimized ? "Expand chat" : "Minimize chat"}
-                className="flex h-7 w-7 items-center justify-center rounded-lg text-foreground-muted hover:bg-surface-hover hover:text-foreground transition-colors cursor-pointer"
-              >
-                {isMinimized ? <Maximize2 className="h-3.5 w-3.5" /> : <Minimize2 className="h-3.5 w-3.5" />}
-              </button>
-              <button
-                onClick={() => setIsOpen(false)}
-                title="Close chat"
-                className="flex h-7 w-7 items-center justify-center rounded-lg text-foreground-muted hover:bg-surface-hover hover:text-foreground transition-colors cursor-pointer"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-          </div>
-
-          {!isMinimized && (
-            <>
-              {/* Quick Connect Top Bar (WhatsApp / Live Team) */}
-              <div className="flex items-center justify-between border-b border-border/60 bg-brand/5 px-4 py-2 text-xs">
-                <span className="font-semibold text-foreground-muted flex items-center gap-1">
-                  <Sparkles className="h-3 w-3 text-brand" /> Need human assistance?
-                </span>
+              <div className="flex items-center">
                 <button
-                  onClick={openWhatsApp}
-                  className="flex items-center gap-1 font-bold text-brand hover:text-brand-hover transition-colors cursor-pointer"
+                  type="button"
+                  onClick={resetChat}
+                  aria-label="Restart conversation"
+                  title="Restart conversation"
+                  className="flex h-11 w-11 items-center justify-center rounded-full text-foreground-muted transition-colors hover:bg-surface-hover hover:text-foreground cursor-pointer"
                 >
-                  <span>WhatsApp Live</span>
-                  <ExternalLink className="h-3 w-3" />
+                  <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={closePanel}
+                  aria-label="Close chat"
+                  title="Close chat"
+                  className="flex h-11 w-11 items-center justify-center rounded-full text-foreground-muted transition-colors hover:bg-surface-hover hover:text-foreground cursor-pointer"
+                >
+                  <X className="h-5 w-5" aria-hidden="true" />
                 </button>
               </div>
+            </div>
 
-              {/* Message History Container */}
-              <div className="flex-1 space-y-4 overflow-y-auto p-4 text-xs">
-                {messages.map((msg) => (
+            {/* Messages */}
+            <div
+              role="log"
+              aria-live="polite"
+              aria-relevant="additions"
+              aria-label="Conversation"
+              className="flex-1 space-y-4 overflow-y-auto p-4"
+            >
+              {messages.map((msg) => (
+                <div key={msg.id} className={`flex flex-col ${msg.sender === "user" ? "items-end" : "items-start"}`}>
                   <div
-                    key={msg.id}
-                    className={`flex flex-col ${
-                      msg.sender === "user" ? "items-end" : "items-start"
+                    className={`max-w-[90%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${
+                      msg.sender === "user"
+                        ? "rounded-tr-md bg-foreground text-background"
+                        : "rounded-tl-md border border-border bg-surface text-foreground"
                     }`}
                   >
-                    <div className="flex items-start gap-2 max-w-[88%]">
-                      {msg.sender === "bot" && (
-                        <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand/20 text-brand text-xs mt-0.5">
-                          <Bot className="h-3.5 w-3.5" />
-                        </div>
-                      )}
+                    <span className="sr-only">{msg.sender === "user" ? "You: " : "Assistant: "}</span>
+                    <div className="whitespace-pre-line break-words">
+                      {msg.text.split("\n\n").map((paragraph, idx) => (
+                        <p key={idx} className={idx > 0 ? "mt-2" : ""}>
+                          {paragraph}
+                        </p>
+                      ))}
+                    </div>
 
-                      <div
-                        className={`rounded-2xl px-3.5 py-2.5 leading-relaxed shadow-xs ${
-                          msg.sender === "user"
-                            ? "bg-brand font-medium text-black rounded-tr-xs"
-                            : "border border-border bg-surface text-foreground rounded-tl-xs"
-                        }`}
-                      >
-                        <div className="whitespace-pre-line break-words text-[13px]">
-                          {msg.text.split("\n\n").map((paragraph, idx) => (
-                            <p key={idx} className={idx > 0 ? "mt-2" : ""}>
-                              {paragraph}
-                            </p>
-                          ))}
-                        </div>
-
-                        {/* Quick action buttons attached to bot bubble */}
-                        {msg.quickActions && msg.quickActions.length > 0 && (
-                          <div className="mt-3 flex flex-wrap gap-1.5 pt-2 border-t border-border/50">
-                            {msg.quickActions.map((qa, qIdx) =>
-                              qa.href ? (
-                                <Link
-                                  key={qIdx}
-                                  href={qa.href}
-                                  onClick={() => setIsOpen(false)}
-                                  className="inline-flex items-center gap-1 rounded-xl border border-brand/30 bg-brand/10 px-2.5 py-1 text-xs font-bold text-brand hover:bg-brand hover:text-black transition-all"
-                                >
-                                  <span>{qa.label}</span>
-                                  <ArrowRight className="h-2.5 w-2.5" />
-                                </Link>
-                              ) : (
-                                <button
-                                  key={qIdx}
-                                  onClick={() => handleAction(qa.action, qa.href)}
-                                  className="inline-flex items-center gap-1 rounded-xl border border-border bg-card px-2.5 py-1 text-xs font-bold text-foreground hover:border-brand hover:text-brand transition-all cursor-pointer"
-                                >
-                                  <span>{qa.label}</span>
-                                </button>
-                              )
-                            )}
-                          </div>
+                    {msg.quickActions && msg.quickActions.length > 0 && (
+                      <div className="mt-3 flex flex-wrap gap-2 border-t border-border pt-3">
+                        {msg.quickActions.map((qa) =>
+                          qa.href ? (
+                            qa.href.startsWith("/") ? (
+                              <Link
+                                key={qa.label}
+                                href={qa.href}
+                                onClick={closePanel}
+                                className={`${chipClass} border-border bg-card text-foreground hover:border-brand hover:text-brand`}
+                              >
+                                <span>{qa.label}</span>
+                                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                              </Link>
+                            ) : (
+                              <a
+                                key={qa.label}
+                                href={qa.href}
+                                className={`${chipClass} border-border bg-card text-foreground hover:border-brand hover:text-brand`}
+                              >
+                                {qa.label}
+                              </a>
+                            )
+                          ) : (
+                            <button
+                              key={qa.label}
+                              type="button"
+                              onClick={() => handleAction(qa.action)}
+                              className={
+                                qa.action === "consent_live"
+                                  ? `${chipClass} border-brand bg-brand text-brand-foreground hover:bg-brand-hover`
+                                  : `${chipClass} border-border bg-card text-foreground hover:border-brand hover:text-brand`
+                              }
+                            >
+                              {qa.label}
+                            </button>
+                          )
                         )}
                       </div>
-                    </div>
-
-                    <span className="mt-1 px-1 text-[10px] text-foreground-subtle">
-                      {msg.timestamp}
-                    </span>
+                    )}
                   </div>
-                ))}
+                  {msg.timestamp && (
+                    <span className="mt-1 px-1 text-xs text-foreground-subtle">{msg.timestamp}</span>
+                  )}
+                </div>
+              ))}
 
-                {isTyping && (
-                  <div className="flex items-center gap-2 text-foreground-muted">
-                    <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand/20 text-brand text-xs">
-                      <Bot className="h-3.5 w-3.5" />
-                    </div>
-                    <div className="flex items-center gap-1 rounded-2xl border border-border bg-surface px-3 py-2">
-                      <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-brand"></span>
-                      <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-brand [animation-delay:0.2s]"></span>
-                      <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-brand [animation-delay:0.4s]"></span>
-                    </div>
-                  </div>
-                )}
+              {isTyping && (
+                <div className="flex items-center gap-1 self-start rounded-2xl border border-border bg-surface px-3 py-2.5" aria-label="Assistant is typing">
+                  <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-foreground-subtle" />
+                  <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-foreground-subtle [animation-delay:0.2s]" />
+                  <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-foreground-subtle [animation-delay:0.4s]" />
+                </div>
+              )}
 
-                <div ref={messagesEndRef} />
+              <div ref={messagesEndRef} />
+            </div>
+
+            {/* Input */}
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                sendUserMessage();
+              }}
+              className="border-t border-border bg-surface p-3"
+            >
+              <label htmlFor="pb-chat-input" className="sr-only">
+                Ask a question
+              </label>
+              <div className="flex items-center gap-2 rounded-full border border-border bg-card pl-4 pr-1 transition-colors focus-within:border-brand">
+                <input
+                  id="pb-chat-input"
+                  ref={inputRef}
+                  type="text"
+                  autoComplete="off"
+                  value={inputText}
+                  onChange={(e) => setInputText(e.target.value)}
+                  placeholder="Ask about services, pricing…"
+                  className="min-w-0 flex-1 bg-transparent py-2 text-base text-foreground placeholder:text-foreground-subtle focus:outline-none sm:text-sm"
+                />
+                <button
+                  type="submit"
+                  disabled={!inputText.trim()}
+                  aria-label="Send message"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand text-brand-foreground transition-colors hover:bg-brand-hover disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                >
+                  <Send className="h-4 w-4" aria-hidden="true" />
+                </button>
               </div>
+              <div className="mt-1 flex items-center justify-between px-1">
+                <span className="text-xs text-foreground-subtle">Answers are automated.</span>
+                <button
+                  type="button"
+                  onClick={requestLiveChat}
+                  className="min-h-11 px-2 text-xs font-semibold text-foreground underline-offset-4 transition-colors hover:text-brand hover:underline cursor-pointer"
+                >
+                  Talk to a person
+                </button>
+              </div>
+            </form>
+          </div>
+        )}
 
-              {/* Input Area */}
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  sendUserMessage();
-                }}
-                className="border-t border-border bg-surface p-2.5"
-              >
-                <div className="flex items-center gap-2 rounded-2xl border border-border bg-card px-3 py-1.5 focus-within:border-brand focus-within:ring-1 focus-within:ring-brand/30 transition-all">
-                  <input
-                    ref={inputRef}
-                    type="text"
-                    value={inputText}
-                    onChange={(e) => setInputText(e.target.value)}
-                    placeholder="Ask about quote, services, tech stack..."
-                    className="flex-1 bg-transparent text-xs text-foreground placeholder:text-foreground-muted focus:outline-none"
-                  />
-                  <button
-                    type="submit"
-                    disabled={!inputText.trim()}
-                    aria-label="Send message"
-                    className="flex h-7 w-7 items-center justify-center rounded-xl bg-brand text-black disabled:opacity-40 hover:bg-brand-hover transition-all cursor-pointer"
-                  >
-                    <Send className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-                <div className="mt-1.5 flex items-center justify-between px-1 text-[10px] text-foreground-subtle">
-                  <span>Powered by Programming Bridge</span>
-                  <button
-                    type="button"
-                    onClick={openTawkToLiveChat}
-                    className="hover:text-brand transition-colors cursor-pointer"
-                  >
-                    Switch to Live Chat
-                  </button>
-                </div>
-              </form>
-            </>
-          )}
+        {/* Floating contact cluster: WhatsApp + chat, one group */}
+        <div className="pointer-events-auto flex items-center gap-1 rounded-full border border-border bg-card p-1 shadow-lg shadow-black/10">
+          <a
+            href={`https://wa.me/${WHATSAPP_NUMBER}`}
+            onClick={(e) => {
+              // Build the pre-filled message at click time so it names the current page.
+              e.currentTarget.href = whatsappHref();
+            }}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Message us on WhatsApp (opens in a new tab)"
+            title="WhatsApp"
+            className="flex h-12 w-12 items-center justify-center rounded-full text-foreground transition-colors hover:bg-surface-hover hover:text-brand"
+          >
+            <WhatsAppIcon className="h-5 w-5" />
+          </a>
+          <button
+            ref={launcherRef}
+            type="button"
+            onClick={() => (isOpen ? closePanel() : openPanel())}
+            aria-label={isOpen ? "Close chat" : "Open chat: quick answers or talk to the team"}
+            aria-expanded={isOpen}
+            aria-controls={isOpen ? "pb-chat-panel" : undefined}
+            className="flex h-12 w-12 items-center justify-center rounded-full bg-brand text-brand-foreground transition-colors hover:bg-brand-hover active:scale-95 cursor-pointer"
+          >
+            {isOpen ? <X className="h-5 w-5" aria-hidden="true" /> : <MessageSquare className="h-5 w-5" aria-hidden="true" />}
+          </button>
         </div>
-      )}
-
-      {/* 3. Floating Launcher Trigger Button */}
-      <button
-        type="button"
-        onClick={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          setIsOpen((prev) => !prev);
-          setIsMinimized(false);
-          setShowPromptBadge(false);
-        }}
-        aria-label="Open Live Chat Assistant"
-        className="pointer-events-auto group relative flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-tr from-brand to-brand-cyan text-white shadow-2xl shadow-brand/40 hover:scale-105 active:scale-95 transition-all duration-200 cursor-pointer"
-      >
-        {/* Glow Pulse Ring */}
-        <span className="absolute -inset-0.5 rounded-2xl bg-gradient-to-tr from-brand to-brand-cyan opacity-40 blur-sm group-hover:opacity-75 transition-opacity"></span>
-
-        {/* Online Status Green Dot */}
-        <span className="absolute -top-1 -right-1 flex h-3.5 w-3.5 z-10">
-          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
-          <span className="relative inline-flex h-3.5 w-3.5 rounded-full bg-emerald-500 ring-2 ring-background"></span>
-        </span>
-
-        <div className="relative z-10 flex items-center justify-center">
-          {isOpen ? (
-            <X className="h-6 w-6 text-black transition-transform duration-200 group-hover:rotate-90" />
-          ) : (
-            <MessageSquare className="h-6 w-6 text-black" />
-          )}
-        </div>
-      </button>
-    </div>
+      </div>
+    </>
   );
 }
 

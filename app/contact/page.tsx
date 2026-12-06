@@ -1,15 +1,15 @@
 import { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { Navbar } from "../components/Navbar";
 import { ContactSection } from "../components/ContactSection";
-import { TechStackSection } from "../components/TechStackSection";
-import { StatsStrip } from "../components/StatsStrip";
 import { Footer } from "../components/Footer";
 
-export const metadata: Metadata = {
-  title: "Contact & Consultation | Programming Bridge",
+export const metadata: Metadata = pageMetadata({
+  title: "Contact",
   description:
-    "Get in touch with our senior software engineering team. Share your requirements for a free architectural review and proposal within 2 hours.",
-};
+    "Tell us about your project. We reply within one business day with questions and next steps — no obligation.",
+  path: "/contact",
+});
 
 const contactJsonLd = {
   "@context": "https://schema.org",
@@ -18,9 +18,9 @@ const contactJsonLd = {
       "@type": "ContactPage",
       "@id": "https://www.programmingbridge.org/contact#webpage",
       "url": "https://www.programmingbridge.org/contact",
-      "name": "Contact & Technical Consultation | Programming Bridge",
+      "name": "Contact | Programming Bridge",
       "description":
-        "Get in touch with our senior software engineering team. Share your requirements for a free architectural review and proposal within 2 hours.",
+        "Tell us about your project. We reply within one business day with questions and next steps — no obligation.",
       "mainEntity": {
         "@type": "Organization",
         "name": "Programming Bridge",
@@ -56,7 +56,7 @@ const contactJsonLd = {
 
 export default function ContactPage() {
   return (
-    <main id="main-content" className="min-h-screen bg-background text-foreground transition-colors duration-200">
+    <div className="min-h-screen bg-background text-foreground transition-colors duration-200">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -64,10 +64,10 @@ export default function ContactPage() {
         }}
       />
       <Navbar />
+      <main id="main-content" tabIndex={-1} className="outline-none">
       <ContactSection isPage={true} />
-      <TechStackSection />
-      <StatsStrip />
+      </main>
       <Footer />
-    </main>
+    </div>
   );
 }

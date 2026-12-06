@@ -3,45 +3,59 @@ import type { NextConfig } from "next";
 const rawApi = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api").trim();
 const backendBase = rawApi.replace(/\/api\/?$/, "").replace(/\/+$/, "");
 
+// Backend /uploads files (absolute URLs built by getMediaUrl in apiClient.ts).
+function uploadsPattern() {
+  try {
+    const u = new URL(backendBase);
+    return [
+      {
+        protocol: u.protocol.replace(":", "") as "http" | "https",
+        hostname: u.hostname,
+        ...(u.port ? { port: u.port } : {}),
+        pathname: "/uploads/**",
+      },
+    ];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Old service URLs that duplicated a canonical service page → canonical slug.
+ * Keep in sync with `serviceAliases` in app/services/[slug]/page.tsx.
+ */
+const serviceAliasRedirects: Record<string, string> = {
+  "app-mobile-development": "mobile-app-development",
+  "mobile-development": "mobile-app-development",
+  "app-development": "mobile-app-development",
+  "native-android-development": "android-development",
+  "native-android": "android-development",
+  "android-apps": "android-development",
+  "cloud-engineering": "api-cloud",
+  "cloud-devops": "api-cloud",
+  "api-cloud-solutions": "api-cloud",
+  "cloud-solutions": "api-cloud",
+  "wordpress-development": "wordpress-cms",
+  "cms-development": "wordpress-cms",
+  "ai-engineering": "ai-automation",
+  "machine-learning": "ai-automation",
+  "ai-ml": "ai-automation",
+  "product-design": "ui-ux-design",
+  "ui-ux": "ui-ux-design",
+  "software-architecture": "custom-software",
+  "custom-software-development": "custom-software",
+};
+
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
   images: {
+    // Only hosts actually rendered through next/image. The old `**` wildcards
+    // turned /_next/image into an open image proxy.
     remotePatterns: [
-      {
-        protocol: "https",
-        hostname: "images.unsplash.com",
-      },
-      {
-        protocol: "https",
-        hostname: "res.cloudinary.com",
-      },
-      {
-        protocol: "https",
-        hostname: "raw.githubusercontent.com",
-      },
-      {
-        protocol: "https",
-        hostname: "cdn.jsdelivr.net",
-      },
-      {
-        protocol: "http",
-        hostname: "localhost",
-      },
-      {
-        protocol: "http",
-        hostname: "127.0.0.1",
-      },
-      {
-        protocol: "https",
-        hostname: "seaborn.pydata.org",
-      },
-      {
-        protocol: "https",
-        hostname: "**",
-      },
-      {
-        protocol: "http",
-        hostname: "**",
-      },
+      { protocol: "https", hostname: "res.cloudinary.com" },
+      { protocol: "https", hostname: "images.unsplash.com" },
+      { protocol: "https", hostname: "cdn.jsdelivr.net" },
+      ...uploadsPattern(),
     ],
   },
   async headers() {
@@ -120,6 +134,14 @@ const nextConfig: NextConfig = {
         destination: "https://www.programmingbridge.org/:path*",
         permanent: true,
       },
+      // Duplicate pages (owner-approved) → canonical URL.
+      { source: "/projects", destination: "/portfolio", permanent: true },
+      { source: "/about", destination: "/about/company", permanent: true },
+      ...Object.entries(serviceAliasRedirects).map(([alias, slug]) => ({
+        source: `/services/${alias}`,
+        destination: `/services/${slug}`,
+        permanent: true,
+      })),
     ];
   },
   async rewrites() {

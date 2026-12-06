@@ -28,69 +28,9 @@ export interface TeamResponse {
   message?: string;
 }
 
-export const fallbackTeamMembers: TeamMember[] = [
-  {
-    name: "Usama Khan",
-    role: "Lead Software Architect & Founder",
-    department: "Web & Cloud",
-    bio: "Specializing in distributed systems, full-stack microservices, sub-100ms API query optimization, and enterprise Next.js architectures.",
-    avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&auto=format&fit=crop&q=80",
-    skills: ["Next.js 15", "TypeScript", "Node.js", "PostgreSQL", "System Architecture", "AWS"],
-    experience: "7+ Years",
-    socialLinks: {
-      github: "https://github.com/Programming-Bridge",
-      linkedin: "https://www.linkedin.com/company/139694030/",
-      email: "official@programmingbridge.org",
-    },
-    order: 1,
-    featured: true,
-  },
-  {
-    name: "Alex Rivera",
-    role: "Principal Mobile Engineer",
-    department: "Mobile Engineering",
-    bio: "Crafting native Android architectures with Jetpack Compose, Kotlin coroutines, and high-performance Flutter / React Native solutions.",
-    avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&auto=format&fit=crop&q=80",
-    skills: ["Kotlin", "Jetpack Compose", "Coroutines", "Flutter", "MVI Architecture", "Room DB"],
-    experience: "6+ Years",
-    socialLinks: {
-      github: "https://github.com/Programming-Bridge",
-      linkedin: "https://www.linkedin.com/company/139694030/",
-    },
-    order: 2,
-    featured: true,
-  },
-  {
-    name: "Dr. Marcus Chen",
-    role: "Lead AI & Data Scientist",
-    department: "AI & Data",
-    bio: "Focusing on production LLM workflows, Retrieval-Augmented Generation (RAG), PyTorch neural models, and real-time inference microservices.",
-    avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=400&auto=format&fit=crop&q=80",
-    skills: ["PyTorch", "Python", "FastAPI", "OpenAI / RAG", "Vector DBs", "Docker MLOps"],
-    experience: "8+ Years",
-    socialLinks: {
-      github: "https://github.com/Programming-Bridge",
-      linkedin: "https://www.linkedin.com/company/139694030/",
-    },
-    order: 3,
-    featured: true,
-  },
-  {
-    name: "Elena Rostova",
-    role: "DevOps & Cloud Security Architect",
-    department: "DevOps & Security",
-    bio: "Designing zero-downtime CI/CD pipelines, Kubernetes container orchestration, and SOC-2/OWASP compliance infrastructure.",
-    avatar: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=400&auto=format&fit=crop&q=80",
-    skills: ["Docker", "Kubernetes", "AWS", "Terraform", "CI/CD", "Zero-Trust Auth"],
-    experience: "6+ Years",
-    socialLinks: {
-      github: "https://github.com/Programming-Bridge",
-      linkedin: "https://www.linkedin.com/company/139694030/",
-    },
-    order: 4,
-    featured: false,
-  },
-];
+// Intentionally empty: showing placeholder people with stock photos when the API is
+// unreachable would misrepresent the team. The Team page renders an empty state instead.
+export const fallbackTeamMembers: TeamMember[] = [];
 
 export const getTeamMembers = async (department?: string): Promise<TeamMember[]> => {
   try {

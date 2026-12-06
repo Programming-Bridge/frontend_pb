@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useRef } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { trackVisit } from "@/app/services/visitorService";
+import { postPublicJson } from "@/lib/client/publicApi";
 
 function TrackerContent() {
   const pathname = usePathname();
@@ -48,7 +48,7 @@ function TrackerContent() {
       typeof navigator !== "undefined" ? navigator.language : "en";
 
     // Non-blocking fire and forget tracking
-    trackVisit({
+    postPublicJson("/visitors/track", {
       path: fullPath,
       referrer,
       visitorId,
