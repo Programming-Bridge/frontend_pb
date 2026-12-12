@@ -9,9 +9,12 @@ const columns = [
     links: [
       { label: "Web applications", href: "/services/web-development" },
       { label: "iOS & Android apps", href: "/services/mobile-app-development" },
+      { label: "Native Android", href: "/services/android-development" },
       { label: "AI & automation", href: "/services/ai-automation" },
       { label: "Cloud & APIs", href: "/services/api-cloud" },
+      { label: "WordPress & CMS", href: "/services/wordpress-cms" },
       { label: "Product & UI design", href: "/services/ui-ux-design" },
+      { label: "Custom software", href: "/services/custom-software" },
     ],
   },
   {

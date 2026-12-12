@@ -41,6 +41,8 @@ export const DEFAULT_NAV_ITEMS: NavItem[] = [
       { label: "API & Cloud Infrastructure", path: "/services/api-cloud", order: 4 },
       { label: "WordPress & CMS", path: "/services/wordpress-cms", order: 5 },
       { label: "AI & Automation", path: "/services/ai-automation", order: 6 },
+      { label: "Product & UI Design", path: "/services/ui-ux-design", order: 7 },
+      { label: "Custom Software", path: "/services/custom-software", order: 8 },
     ],
   },
   {
@@ -55,7 +57,7 @@ export const DEFAULT_NAV_ITEMS: NavItem[] = [
   {
     id: "nav-about",
     label: "About",
-    path: "/about",
+    path: "/about/company",
     order: 3,
     isActive: true,
     hasDropDown: true,

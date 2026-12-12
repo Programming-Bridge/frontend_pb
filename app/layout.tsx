@@ -14,7 +14,7 @@ const display = Bricolage_Grotesque({
 const SITE_URL = "https://www.programmingbridge.org";
 const DEFAULT_TITLE = "Programming Bridge | Web, Mobile & AI Software Studio";
 const DEFAULT_DESCRIPTION =
-  "We design and build web apps, mobile apps and AI tools for startups and growing businesses — and stay on after launch.";
+  "We design and build custom web apps, mobile apps and AI tools for startups and growing businesses — with direct engineering access and ongoing support.";
 
 // "./" resolves to each page's own path (query strings dropped). Pages that
 // should point elsewhere override it; not-found.tsx clears it.
@@ -37,12 +37,12 @@ export const metadata: Metadata = {
     siteName: "Programming Bridge",
     locale: "en_US",
     title: DEFAULT_TITLE,
-    description: "Web apps, mobile apps and AI tools for startups and growing businesses.",
+    description: DEFAULT_DESCRIPTION,
   },
   twitter: {
     card: "summary_large_image",
     title: DEFAULT_TITLE,
-    description: "Web apps, mobile apps and AI tools for startups and growing businesses.",
+    description: DEFAULT_DESCRIPTION,
   },
 };
 
@@ -54,7 +54,25 @@ const jsonLdOrgAndWebsite = {
       "@id": "https://www.programmingbridge.org/#organization",
       "name": "Programming Bridge",
       "url": "https://www.programmingbridge.org",
-      "logo": "https://www.programmingbridge.org/logo.png",
+      "description": DEFAULT_DESCRIPTION,
+      "email": "official@programmingbridge.org",
+      "areaServed": "Worldwide",
+      "knowsAbout": [
+        "Web Application Development",
+        "Mobile App Development",
+        "Native Android Development",
+        "AI & Automation",
+        "Cloud & DevOps Infrastructure",
+        "WordPress & CMS",
+        "Product & UI/UX Design",
+        "Custom Software Development",
+      ],
+      "logo": {
+        "@type": "ImageObject",
+        "url": "https://www.programmingbridge.org/logo.png",
+        "width": 1024,
+        "height": 1024,
+      },
       "sameAs": [
         "https://github.com/Programming-Bridge",
         "https://www.linkedin.com/company/139694030/"
@@ -73,6 +91,7 @@ const jsonLdOrgAndWebsite = {
       "url": "https://www.programmingbridge.org",
       "name": "Programming Bridge",
       "description": DEFAULT_DESCRIPTION,
+      "inLanguage": "en-US",
       "publisher": {
         "@id": "https://www.programmingbridge.org/#organization"
       }

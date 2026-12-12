@@ -5,9 +5,9 @@ import { ContactSection } from "../components/ContactSection";
 import { Footer } from "../components/Footer";
 
 export const metadata: Metadata = pageMetadata({
-  title: "Contact",
+  title: "Start a Software Project",
   description:
-    "Tell us about your project. We reply within one business day with questions and next steps — no obligation.",
+    "Tell us about your web, mobile, or AI project. An engineer replies within one business day with questions, scope advice, and clear next steps.",
   path: "/contact",
 });
 
@@ -18,11 +18,13 @@ const contactJsonLd = {
       "@type": "ContactPage",
       "@id": "https://www.programmingbridge.org/contact#webpage",
       "url": "https://www.programmingbridge.org/contact",
-      "name": "Contact | Programming Bridge",
+      "name": "Start a Software Project | Programming Bridge",
       "description":
-        "Tell us about your project. We reply within one business day with questions and next steps — no obligation.",
+        "Tell us about your web, mobile, or AI project. An engineer replies within one business day with questions, scope advice, and clear next steps.",
+      "isPartOf": { "@id": "https://www.programmingbridge.org/#website" },
       "mainEntity": {
         "@type": "Organization",
+        "@id": "https://www.programmingbridge.org/#organization",
         "name": "Programming Bridge",
         "url": "https://www.programmingbridge.org",
         "contactPoint": {

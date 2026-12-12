@@ -40,4 +40,25 @@ export const fallbackServices: ServiceCard[] = [
     tags: ["Figma", "Design systems", "Prototyping"],
     link: "/services/ui-ux-design",
   },
+  {
+    title: "Native Android apps",
+    description:
+      "Android apps built natively in Kotlin and Jetpack Compose for maximum performance, hardware access and Play Store reliability.",
+    tags: ["Kotlin", "Jetpack Compose", "Material 3"],
+    link: "/services/android-development",
+  },
+  {
+    title: "WordPress & e-commerce",
+    description:
+      "Fast, secure WordPress and WooCommerce sites that are easy for your team to edit — including headless Next.js setups.",
+    tags: ["WordPress", "WooCommerce", "Next.js"],
+    link: "/services/wordpress-cms",
+  },
+  {
+    title: "Custom software",
+    description:
+      "Bespoke software built around how your business works — replacing manual processes, connecting systems, or modernising legacy apps.",
+    tags: ["TypeScript", "Python", "PostgreSQL", "Docker"],
+    link: "/services/custom-software",
+  },
 ];
