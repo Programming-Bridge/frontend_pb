@@ -1,0 +1,32 @@
+# Programming Bridge
+
+> Programming Bridge is a software studio designing and building custom web applications, iOS and Android mobile apps, AI automation tools, and cloud APIs for startups and growing businesses.
+
+- Website: https://www.programmingbridge.org/
+- Contact: official@programmingbridge.org | +92 315 5831940
+- GitHub: https://github.com/Programming-Bridge
+- LinkedIn: https://www.linkedin.com/company/139694030/
+
+## Services
+
+- [All Services](https://www.programmingbridge.org/services): Overview of web, mobile, AI, cloud, WordPress, design, and custom software capabilities.
+- [Web Application Development](https://www.programmingbridge.org/services/web-development): Customer portals, SaaS products, dashboards, and marketing sites built with Next.js, React, and Node.js.
+- [iOS & Android App Development](https://www.programmingbridge.org/services/mobile-app-development): Cross-platform mobile applications built with Flutter or React Native, offline support, and store submission.
+- [Native Android App Development](https://www.programmingbridge.org/services/android-development): Native Android applications built with Kotlin, Jetpack Compose, and Material 3.
+- [Cloud, APIs & DevOps Engineering](https://www.programmingbridge.org/services/api-cloud): REST and GraphQL APIs, AWS infrastructure with Docker and Terraform, and automated CI/CD pipelines.
+- [WordPress & WooCommerce Studio](https://www.programmingbridge.org/services/wordpress-cms): Custom WordPress themes, plugins, WooCommerce stores, and headless Next.js setups.
+- [AI & Workflow Automation](https://www.programmingbridge.org/services/ai-automation): Document assistants (RAG), AI product features, and workflow automation.
+- [Product & UI/UX Design](https://www.programmingbridge.org/services/ui-ux-design): User research, wireframes, Figma interfaces, and reusable design systems.
+- [Custom Software Development](https://www.programmingbridge.org/services/custom-software): Bespoke software and legacy system modernization.
+
+## Company & Work
+
+- [Portfolio](https://www.programmingbridge.org/portfolio): Case studies across web platforms, mobile apps, and AI tools.
+- [About Our Software Studio](https://www.programmingbridge.org/about/company): How we work, engineering principles, and client code ownership.
+- [Engineering & Design Team](https://www.programmingbridge.org/about/team): The engineers and designers working directly on client products.
+- [Careers](https://www.programmingbridge.org/about/careers): Open engineering and design roles.
+- [Contact](https://www.programmingbridge.org/contact): Project inquiry form and direct contact details.
+
+## Optional
+
+- [Privacy Policy](https://www.programmingbridge.org/privacy): How the website handles inquiry, application, and analytics data.

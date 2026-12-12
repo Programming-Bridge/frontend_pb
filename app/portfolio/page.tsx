@@ -8,9 +8,14 @@ import { getProjectsServer } from "@/lib/server/api";
 
 export const revalidate = 300;
 
-const DESCRIPTION = "Web platforms, mobile apps and AI tools we have designed and built for clients.";
+const DESCRIPTION =
+  "Explore web platforms, iOS and Android mobile apps, and AI tools we have designed, built, and launched for startups and growing businesses.";
 
-export const metadata: Metadata = pageMetadata({ title: "Our work", description: DESCRIPTION, path: "/portfolio" });
+export const metadata: Metadata = pageMetadata({
+  title: "Web, Mobile & AI Portfolio",
+  description: DESCRIPTION,
+  path: "/portfolio",
+});
 
 const portfolioJsonLd = {
   "@context": "https://schema.org",
@@ -19,9 +24,10 @@ const portfolioJsonLd = {
       "@type": "CollectionPage",
       "@id": "https://www.programmingbridge.org/portfolio#webpage",
       "url": "https://www.programmingbridge.org/portfolio",
-      "name": "Our Work | Programming Bridge",
-      "description":
-        "Web platforms, mobile apps and AI tools we have designed and built for clients.",
+      "name": "Web, Mobile & AI Portfolio | Programming Bridge",
+      "description": DESCRIPTION,
+      "isPartOf": { "@id": "https://www.programmingbridge.org/#website" },
+      "about": { "@id": "https://www.programmingbridge.org/#organization" },
     },
     {
       "@type": "BreadcrumbList",

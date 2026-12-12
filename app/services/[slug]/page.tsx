@@ -24,6 +24,7 @@ interface Deliverable {
 interface ServiceConfig {
   slug: string;
   title: string;
+  seoTitle: string;
   badge: string;
   description: string;
   goodFor: string;
@@ -35,6 +36,7 @@ const serviceConfigs: Record<string, ServiceConfig> = {
   "web-development": {
     slug: "web-development",
     title: "Web applications",
+    seoTitle: "Web Application Development",
     badge: "Web development",
     description:
       "Customer portals, SaaS products, dashboards and marketing sites that load fast, work on every device and are easy for your team to update.",
@@ -50,6 +52,7 @@ const serviceConfigs: Record<string, ServiceConfig> = {
   "mobile-app-development": {
     slug: "mobile-app-development",
     title: "iOS & Android apps",
+    seoTitle: "iOS & Android App Development",
     badge: "Mobile apps",
     description:
       "One codebase for both app stores with Flutter or React Native — with offline support, push notifications and payments built in.",
@@ -65,6 +68,7 @@ const serviceConfigs: Record<string, ServiceConfig> = {
   "android-development": {
     slug: "android-development",
     title: "Native Android apps",
+    seoTitle: "Native Android App Development",
     badge: "Android",
     description:
       "Android apps built natively in Kotlin and Jetpack Compose, for when you need the best performance or deep access to device hardware.",
@@ -80,6 +84,7 @@ const serviceConfigs: Record<string, ServiceConfig> = {
   "api-cloud": {
     slug: "api-cloud",
     title: "Cloud, APIs & DevOps",
+    seoTitle: "Cloud, APIs & DevOps Engineering",
     badge: "Cloud & APIs",
     description:
       "Reliable back ends, APIs and cloud setups that keep your product running as it grows — and make releasing updates a non-event.",
@@ -95,6 +100,7 @@ const serviceConfigs: Record<string, ServiceConfig> = {
   "wordpress-cms": {
     slug: "wordpress-cms",
     title: "WordPress & e-commerce",
+    seoTitle: "WordPress & WooCommerce Studio",
     badge: "WordPress & CMS",
     description:
       "WordPress and WooCommerce sites that are fast, secure and simple for your team to edit — including headless setups with a Next.js front end.",
@@ -110,6 +116,7 @@ const serviceConfigs: Record<string, ServiceConfig> = {
   "ai-automation": {
     slug: "ai-automation",
     title: "AI & automation",
+    seoTitle: "AI & Workflow Automation",
     badge: "AI & automation",
     description:
       "Practical AI that saves your team time: assistants that answer from your own documents, smarter search, and automations for repetitive work.",
@@ -125,6 +132,7 @@ const serviceConfigs: Record<string, ServiceConfig> = {
   "ui-ux-design": {
     slug: "ui-ux-design",
     title: "Product & UI design",
+    seoTitle: "Product & UI/UX Design",
     badge: "Design",
     description:
       "Research, wireframes and polished interfaces in Figma — handed over as a design system your developers can build from directly.",
@@ -140,6 +148,7 @@ const serviceConfigs: Record<string, ServiceConfig> = {
   "custom-software": {
     slug: "custom-software",
     title: "Custom software",
+    seoTitle: "Custom Software Development",
     badge: "Custom software",
     description:
       "Software built around the way your business actually works — replacing manual processes, connecting systems, or modernising an old application.",
@@ -216,7 +225,7 @@ export async function generateMetadata({
     };
   }
 
-  return pageMetadata({ title: config.title, description: config.description, path: `/services/${config.slug}` });
+  return pageMetadata({ title: config.seoTitle, description: config.description, path: `/services/${config.slug}` });
 }
 
 export default async function ServiceDetailPage({
@@ -234,20 +243,24 @@ export default async function ServiceDetailPage({
 
   const relatedWork = projectsForService(await getProjectsServer(), config.slug, 4);
 
+  const serviceUrl = `https://www.programmingbridge.org/services/${config.slug}`;
   const serviceJsonLd = {
     "@context": "https://schema.org",
     "@graph": [
       {
         "@type": "Service",
-        name: config.title,
+        "@id": `${serviceUrl}#service`,
+        name: config.seoTitle,
         serviceType: config.badge,
         description: config.description,
+        url: serviceUrl,
         provider: {
+          "@id": "https://www.programmingbridge.org/#organization",
           "@type": "Organization",
           name: "Programming Bridge",
           url: "https://www.programmingbridge.org",
         },
-        areaServed: "Global",
+        areaServed: "Worldwide",
       },
       {
         "@type": "BreadcrumbList",

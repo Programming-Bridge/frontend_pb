@@ -156,19 +156,6 @@ function ApplyFormContent() {
         </div>
       ) : (
         <div className="rounded-2xl border border-border bg-card p-6 sm:p-10">
-          <div className="space-y-3 mb-8">
-            <p className="inline-flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.18em] text-brand">
-              <span className="h-px w-8 bg-brand" aria-hidden="true" />
-              Job application
-            </p>
-            <h1 className="text-3xl sm:text-4xl font-bold leading-tight text-foreground">
-              Apply to Programming Bridge
-            </h1>
-            <p className="text-xs sm:text-sm text-foreground-muted leading-relaxed">
-              Tell us a little about yourself and attach your CV. Every application is read by a person.
-            </p>
-          </div>
-
           {error && (
             <div role="alert" className="mb-6 flex items-center gap-2.5 rounded-xl border border-red-500/20 bg-red-500/10 p-3 text-xs text-red-600 dark:text-red-400">
               <AlertCircle className="h-4 w-4 shrink-0" />
@@ -425,6 +412,18 @@ export default function CareerApplyPage() {
       <main id="main-content" tabIndex={-1} className="outline-none">
       <section aria-label="Job application" className="w-full border-b border-border bg-surface pt-28 pb-20 sm:pt-36 sm:pb-28">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="mx-auto max-w-3xl mb-8 space-y-3">
+            <p className="inline-flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.18em] text-brand">
+              <span className="h-px w-8 bg-brand" aria-hidden="true" />
+              Job application
+            </p>
+            <h1 className="text-3xl sm:text-4xl font-bold leading-tight text-foreground">
+              Apply to Programming Bridge
+            </h1>
+            <p className="text-sm text-foreground-muted leading-relaxed">
+              Tell us a little about yourself and attach your CV. Every application is read by a person.
+            </p>
+          </div>
           <Suspense fallback={<div className="text-center py-20 text-foreground-muted">Loading form...</div>}>
             <ApplyFormContent />
           </Suspense>

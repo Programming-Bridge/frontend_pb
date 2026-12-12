@@ -31,8 +31,31 @@ export async function generateStaticParams() {
 }
 
 function summary(p: Project): string {
-  const text = (p.shortDescription || projectTagline(p) || p.description || "").replace(/\s+/g, " ").trim();
+  const base = (p.shortDescription || projectTagline(p) || p.description || "").replace(/\s+/g, " ").trim();
+  let text = base;
+  if (text.length < 120) {
+    const tech = p.technologies?.slice(0, 4).join(", ");
+    const extra = tech
+      ? ` Built by Programming Bridge${p.category ? ` (${p.category})` : ""} using ${tech}.`
+      : ` Designed and engineered by Programming Bridge${p.category ? ` — ${p.category}` : ""}.`;
+    text = text ? `${text.replace(/[.!?]+$/, "")}.${extra}` : extra.trim();
+  }
   return text.length > 160 ? `${text.slice(0, 157).replace(/\s+\S*$/, "")}…` : text;
+}
+
+/** Keeps the rendered "<title> | Programming Bridge" within 30–60 characters. */
+function buildProjectTitle(p: Project): string {
+  const name = projectName(p);
+  const tagline = projectTagline(p);
+  const MAX_PART = 39; // 39 + " | Programming Bridge" (21) = 60
+  if (tagline) {
+    const combined = `${name} – ${tagline}`;
+    if (combined.length <= MAX_PART) return combined;
+  }
+  const withCaseStudy = `${name} Case Study`;
+  if (withCaseStudy.length <= MAX_PART) return withCaseStudy;
+  if (name.length <= MAX_PART) return name;
+  return name.slice(0, MAX_PART).replace(/\s+\S*$/, "") || name.slice(0, MAX_PART);
 }
 
 /** Share image. Cloudinary images are cropped to 1200×630; other sources keep their own (unknown) size. */
@@ -48,25 +71,25 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     return { title: "Project not found", robots: { index: false } };
   }
 
-  const title = projectName(project);
+  const seoTitle = buildProjectTitle(project);
   const description = summary(project);
   const url = `/portfolio/${project.slug}`;
 
   return {
-    title: `${title} – ${projectTagline(project) || "Case study"}`,
+    title: { absolute: `${seoTitle} | Programming Bridge` },
     description,
     alternates: { canonical: url },
     openGraph: {
       type: "article",
       url,
       siteName: "Programming Bridge",
-      title: `${title} | Programming Bridge`,
+      title: `${seoTitle} | Programming Bridge`,
       description,
       images: [{ ...shareImage(project), alt: project.title }],
     },
     twitter: {
       card: "summary_large_image",
-      title: `${title} | Programming Bridge`,
+      title: `${seoTitle} | Programming Bridge`,
       description,
       images: [shareImage(project).url],
     },
@@ -144,6 +167,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
         headline: name,
         description: summary(project),
         url: pageUrl,
+        isPartOf: { "@id": `${SITE_URL}/#website` },
         image: image.startsWith("http") ? image : `${SITE_URL}${image}`,
         ...(project.category ? { genre: project.category } : {}),
         ...(project.technologies?.length ? { keywords: project.technologies.join(", ") } : {}),

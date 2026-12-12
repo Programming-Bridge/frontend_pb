@@ -13,7 +13,7 @@ export const revalidate = 300;
 
 const HOME_TITLE = "Programming Bridge | Web, Mobile & AI Software Studio";
 const HOME_DESCRIPTION =
-  "We design and build web apps, mobile apps and AI tools for startups and growing businesses — and stay on after launch.";
+  "We design and build custom web apps, mobile apps and AI tools for startups and growing businesses — with direct engineering access and ongoing support.";
 
 export const metadata: Metadata = {
   title: { absolute: HOME_TITLE },
@@ -24,7 +24,7 @@ export const metadata: Metadata = {
     url: "/",
     siteName: "Programming Bridge",
     title: HOME_TITLE,
-    description: "Web apps, mobile apps and AI tools for startups and growing businesses.",
+    description: HOME_DESCRIPTION,
     images: [OG_IMAGE],
   },
   twitter: { card: "summary_large_image", title: HOME_TITLE, description: HOME_DESCRIPTION, images: [OG_IMAGE.url] },

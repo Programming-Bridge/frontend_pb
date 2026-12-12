@@ -3,9 +3,52 @@ import { Navbar } from "@/app/components/Navbar";
 import { Footer } from "@/app/components/Footer";
 import { SectionHeader, PageHero } from "@/app/components/common";
 import { getCareersServer } from "@/lib/server/api";
+import type { Career } from "@/app/services/careerService";
+import { SITE_NAME, SITE_URL } from "@/lib/seo";
 import { CareersOpenings } from "./CareersOpenings";
 
 export const revalidate = 300;
+
+const EMPLOYMENT_TYPES: Record<string, string> = {
+  "Full-Time": "FULL_TIME",
+  "Part-Time": "PART_TIME",
+  Contract: "CONTRACTOR",
+};
+
+const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const list = (heading: string, items?: string[]) =>
+  items?.length ? `<p><strong>${heading}</strong></p><ul>${items.map((i) => `<li>${escapeHtml(i)}</li>`).join("")}</ul>` : "";
+
+function toJobPosting(c: Career) {
+  const location = c.location || "";
+  // Fully remote roles only; "Remote / Hybrid" implies an office we have no address for.
+  const isRemote = /remote/i.test(location) && !/hybrid|on-?site/i.test(location);
+  const employmentType = c.type ? EMPLOYMENT_TYPES[c.type] : undefined;
+
+  return {
+    "@type": "JobPosting",
+    title: c.title,
+    description:
+      `<p>${escapeHtml(c.description || "")}</p>` +
+      list("Responsibilities", c.responsibilities) +
+      list("Requirements", c.requirements),
+    ...(c.createdAt ? { datePosted: c.createdAt.slice(0, 10) } : {}),
+    ...(employmentType ? { employmentType } : {}),
+    ...(isRemote ? { jobLocationType: "TELECOMMUTE" } : {}),
+    ...(c.experience ? { experienceRequirements: c.experience } : {}),
+    ...(c.skills?.length ? { skills: c.skills.join(", ") } : {}),
+    ...(c.slug ? { identifier: { "@type": "PropertyValue", name: SITE_NAME, value: c.slug } } : {}),
+    url: `${SITE_URL}/about/careers`,
+    directApply: true,
+    hiringOrganization: {
+      "@type": "Organization",
+      "@id": `${SITE_URL}/#organization`,
+      name: SITE_NAME,
+      sameAs: SITE_URL,
+      logo: `${SITE_URL}/logo.png`,
+    },
+  };
+}
 
 const perks = [
   {
@@ -28,9 +71,27 @@ const perks = [
 
 export default async function CareersPage() {
   const careers = await getCareersServer();
+  const careersJsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: SITE_URL },
+          { "@type": "ListItem", position: 2, name: "About", item: `${SITE_URL}/about/company` },
+          { "@type": "ListItem", position: 3, name: "Careers", item: `${SITE_URL}/about/careers` },
+        ],
+      },
+      ...careers.filter((c) => c.title && c.description).map(toJobPosting),
+    ],
+  };
 
   return (
     <div className="min-h-screen bg-background text-foreground transition-colors duration-200">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(careersJsonLd).replace(/</g, "\\u003c") }}
+      />
       <Navbar />
       <main id="main-content" tabIndex={-1} className="outline-none">
       <PageHero
